@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:title" content="Aspire — менторы для команд FLL и FTC">
+<meta property="og:image" content="/logo.webp">
+<meta name="description" content="Aspire — менторы для команд FLL и FTC школ «Келешек мектебі»: наставничество, мастер-классы, сообщество робототехников.">
+<link rel="icon" type="image/png" href="/favicon.png">
+<meta name="theme-color" content="#000000">
+<title>Aspire — менторы FLL и FTC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<nav><div class="wrap">
+<a class="brand" href="#top" aria-label="Aspire — на главную"><img class="wordmark" src="/logo.webp" alt="Aspire" width="61" height="42"></a>
+<button class="burger" id="burger" aria-label="Меню" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+<div class="links" id="menu">
+<a href="#about">Кто мы</a><a href="#how">Как это работает</a><a href="#events">Мероприятия</a><a href="#faq">Вопросы</a><a href="#contacts">Контакты</a>
+<span class="navcta" id="navGuest"><a class="btn ghost sm" href="#join" data-mode="login">Войти</a><a class="btn sm" href="#join" data-mode="register">Регистрация</a></span>
+<span class="navcta" id="navUser" hidden><a class="btn sm" href="/app">Мой кабинет</a></span>
+</div>
+</div></nav>
+
+<header class="hero band" id="top"><div class="wrap">
+<div>
+<h1>Менторы для команд <span>FLL и&nbsp;FTC</span> школ «Келешек»</h1>
+<p class="lead">Aspire соединяет команды FIRST LEGO League Challenge и FIRST Tech Challenge из школ «Келешек мектебі» с опытными командами-наставниками. Создайте аккаунт, найдите ментора и приходите на наши мастер-классы.</p>
+<div class="cta">
+<a class="btn" href="#join" data-mode="register" data-role="team">Зарегистрировать команду</a>
+<a class="btn ghost" href="#join" data-mode="register" data-role="mentor">Стать ментором</a>
+</div>
+<div class="stats">
+<div><b id="sMentors">—</b>менторов</div>
+<div><b id="sFll">—</b>команд FLL</div>
+<div><b id="sFtc">—</b>команд FTC</div>
+</div>
+</div>
+<div class="mark"><img src="/logo.webp" alt="Логотип Aspire" width="560" height="384"></div>
+</div></header>
+
+<section class="band about" id="about"><div class="wrap">
+<div class="about-grid">
+<div>
+<h2>Кто мы</h2>
+<p class="about-lead" id="aLead">Aspire — проект робототехнической команды Aspire FTC из Астаны для школ «Келешек мектебі».</p>
+<div class="about-text" id="aText"></div>
+</div>
+<div class="points" id="aPoints"></div>
+</div>
+<div id="teamWrap" hidden>
+<h3 class="sub-h">Команда проекта</h3>
+<div class="people" id="team"></div>
+</div>
+</div></section>
+
+<section class="band" id="how"><div class="wrap">
+<div class="sec-h"><h2>Как это работает</h2><p>Четыре шага от регистрации до первого занятия с наставником.</p></div>
+<div class="steps">
+<div class="step"><div class="n">1</div><h3>Аккаунт</h3><p>Команда или ментор создаёт аккаунт: email, пароль и короткий профиль.</p></div>
+<div class="step"><div class="n">2</div><h3>Кабинет</h3><p>В кабинете видно всех проверенных менторов и другие команды FLL и FTC.</p></div>
+<div class="step"><div class="n">3</div><h3>Запрос</h3><p>Команда выбирает ментора и отправляет запрос. Ментор видит его у себя и принимает.</p></div>
+<div class="step"><div class="n">4</div><h3>Работа</h3><p>Переписывайтесь во встроенном чате или в Telegram и договаривайтесь о занятиях.</p></div>
+</div>
+<div class="roles">
+<div class="role"><h3>Командам</h3><ul><li>Ментор под вашу программу: FLL Challenge или FTC</li><li>Помощь с роботом, кодом, Innovation Project и Core Values</li><li>Чат с ментором прямо в кабинете</li><li>Запись на мастер-классы в один клик</li></ul><a class="btn sm" href="#join" data-mode="register" data-role="team">Зарегистрировать команду</a></div>
+<div class="role"><h3>Менторам</h3><ul><li>Вы сами решаете, сколько команд взять</li><li>Запросы, контакты и чат с командами — в вашем кабинете</li><li>Опыт наставничества для своей команды и портфолио</li></ul><a class="btn ghost sm" href="#join" data-mode="register" data-role="mentor">Стать ментором</a></div>
+</div>
+</div></section>
+
+<section class="band events-band" id="events"><div class="wrap">
+<div class="sec-h"><h2>Мероприятия</h2><p>Мастер-классы и встречи для команд. Записаться можно после входа в аккаунт.</p></div>
+<div id="eventsList" class="events"><div class="empty"><b>Загрузка…</b></div></div>
+</div></section>
+
+<section class="band" id="join"><div class="wrap reg">
+<aside>
+<h2 id="joinTitle">Регистрация</h2>
+<p>Один аккаунт на команду или на ментора. Профиль можно изменить в любой момент в кабинете.</p>
+<ul>
+<li>Команды — школы «Келешек мектебі» с командами FLL Challenge или FTC.</li>
+<li>Менторы — опытные команды FLL / FTC и наставники. Профиль появится в кабинетах команд после проверки организаторами.</li>
+</ul>
+<p class="note">Телефон и Telegram команды видят только организаторы и ментор, которому команда отправила запрос. Список менторов и команд доступен только тем, кто вошёл в аккаунт.</p>
+</aside>
+<div class="panel">
+<div class="tabs" role="tablist">
+<button class="tab" role="tab" data-mode="register" aria-selected="true">Регистрация</button>
+<button class="tab" role="tab" data-mode="login" aria-selected="false">Вход</button>
+</div>
+<form id="fReg" novalidate>
+<p hidden><input name="bot-field" tabindex="-1" autocomplete="off"></p>
+<div class="seg" role="radiogroup" aria-label="Кто вы">
+<label><input type="radio" name="role" value="team" checked><span>Я — команда</span></label>
+<label><input type="radio" name="role" value="mentor"><span>Я — ментор</span></label>
+</div>
+<div class="fgrid">
+<label>Email <span class="req">*</span><input name="email" type="email" required autocomplete="email" maxlength="120" placeholder="coach@mail.kz"></label>
+<label>Пароль <span class="req">*</span> <small>не короче 8 символов</small><input name="password" type="password" required autocomplete="new-password" minlength="8"></label>
+</div>
+<div id="profileFields"></div>
+<div class="msg" id="mReg"></div>
+<button class="btn" type="submit" id="regBtn">Создать аккаунт команды</button>
+</form>
+<form id="fLogin" novalidate hidden>
+<label>Email<input name="email" type="email" required autocomplete="email"></label>
+<label>Пароль<input name="password" type="password" required autocomplete="current-password"></label>
+<div class="msg" id="mLogin"></div>
+<button class="btn" type="submit">Войти</button>
+<p class="note">Забыли пароль? Напишите нам через форму в разделе <a href="#contacts">«Контакты»</a> — организаторы выдадут временный пароль.</p>
+</form>
+</div>
+</div></section>
+
+<section class="band" id="faq"><div class="wrap faq-wrap">
+<div class="sec-h"><h2>Частые вопросы</h2></div>
+<div class="faq" id="faqList"></div>
+</div></section>
+
+<section class="band contacts-band" id="contacts"><div class="wrap reg">
+<aside>
+<h2>Контакты</h2>
+<p>Есть вопрос, хотите провести мастер-класс или стать партнёром проекта? Напишите нам.</p>
+<div class="clinks" id="cLinks"></div>
+</aside>
+<form id="fMsg" class="panel" novalidate>
+<p hidden><input name="bot-field" tabindex="-1" autocomplete="off"></p>
+<div class="fgrid">
+<label>Имя <span class="req">*</span><input name="name" maxlength="80" autocomplete="name"></label>
+<label>Телефон, email или Telegram <span class="req">*</span><input name="contact" maxlength="120"></label>
+<label class="full">Тема<select name="topic"><option>Вопрос</option><option>Хочу стать партнёром или спонсором</option><option>Хочу провести мастер-класс</option><option>Восстановить пароль</option><option>Другое</option></select></label>
+<label class="full">Сообщение <span class="req">*</span><textarea name="text" maxlength="2000" rows="5"></textarea></label>
+</div>
+<div class="msg" id="mMsg"></div>
+<button class="btn" type="submit">Отправить</button>
+</form>
+</div></section>
+
+<footer><div class="wrap">
+<a class="brand" href="#top" aria-label="Aspire"><img class="wordmark" src="/logo.webp" alt="Aspire" width="53" height="36" style="height:36px"></a>
+<div class="flinks"><a href="#about">Кто мы</a><a href="#events">Мероприятия</a><a href="#faq">Вопросы</a><a href="#contacts">Контакты</a><a href="/app">Кабинет</a></div>
+<span>Проект для школ «Келешек мектебі» · FIRST LEGO League Challenge и FIRST Tech Challenge</span>
+</div></footer>
+<script src="/fields.js"></script>
+<script src="/app.js" defer></script>
+</body>
+</html>

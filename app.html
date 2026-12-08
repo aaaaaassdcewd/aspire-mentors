@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/favicon.png">
+<meta name="theme-color" content="#000000">
+<title>Aspire — кабинет</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<nav><div class="wrap">
+<a class="brand" href="/" aria-label="Aspire — на главную"><img class="wordmark" src="/logo.webp" alt="Aspire" width="61" height="42"></a>
+<div class="links"><a href="/#events">Мероприятия</a><a href="/#contacts">Помощь</a><span id="who" class="meta"></span></div>
+<button class="btn ghost sm" id="logout">Выйти</button>
+</div></nav>
+
+<main class="band" id="dash"><div class="wrap">
+<div id="loading" class="empty"><b>Загрузка кабинета…</b>Получаем профиль, менторов и команды.</div>
+<div id="app" hidden>
+<header class="dhead">
+<div><h1 id="hello"></h1><p class="meta" id="sub"></p></div>
+<div id="status" class="status"></div>
+</header>
+<div class="dtabs" role="tablist" id="tabs"></div>
+<div class="msg" id="gMsg"></div>
+<section id="view"></section>
+</div>
+</div></main>
+<script src="/fields.js"></script>
+<script src="/dash.js" defer></script>
+</body>
+</html>

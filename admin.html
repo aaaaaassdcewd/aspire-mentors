@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/favicon.png">
+<meta name="theme-color" content="#000000">
+<title>Aspire — админ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<nav><div class="wrap">
+<a class="brand" href="/" aria-label="Aspire — на главную"><img class="wordmark" src="/logo.webp" alt="Aspire" width="61" height="42"></a>
+<div class="links"><a href="/" target="_blank" rel="noopener">Открыть сайт</a></div>
+<button class="btn ghost sm" id="logout" hidden>Выйти</button>
+</div></nav>
+
+<section class="band" id="loginBox"><form class="login panel" id="login" novalidate>
+<h2 style="font-size:32px">Вход для админа</h2>
+<label>Пароль<input type="password" id="pw" autocomplete="current-password" required></label>
+<div class="msg" id="lMsg"></div>
+<button class="btn" type="submit">Войти</button>
+</form></section>
+
+<section class="band" id="panel" hidden><div class="wrap">
+<div class="sec-h"><h2>Панель организаторов</h2><button class="btn ghost sm" id="reload">Обновить</button></div>
+<div class="kpis">
+<div class="kpi"><b id="kTotal">0</b><span>посещений всего</span></div>
+<div class="kpi"><b id="kToday">0</b><span>посещений сегодня</span></div>
+<div class="kpi"><b id="kTeams">0</b><span>команд</span></div>
+<div class="kpi"><b id="kMentors">0</b><span>менторов</span></div>
+<div class="kpi"><b id="kPending">0</b><span>менторов ждут проверки</span></div>
+<div class="kpi"><b id="kMsgs">0</b><span>новых сообщений</span></div>
+</div>
+<details class="pw" style="margin-bottom:24px"><summary>Посещения за 14 дней</summary><div class="bars" id="bars" style="margin:14px 0 0"></div></details>
+<div class="dtabs" id="atabs">
+<button class="tab" data-v="teams">Команды</button>
+<button class="tab" data-v="mentors">Менторы</button>
+<button class="tab" data-v="messages">Сообщения</button>
+<button class="tab" data-v="events">Мероприятия</button>
+<button class="tab" data-v="site">Тексты сайта</button>
+</div>
+<div class="msg" id="pMsg"></div>
+<div id="aview"></div>
+</div></section>
+<script src="/fields.js"></script>
+<script src="/admin.js" defer></script>
+</body>
+</html>

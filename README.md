@@ -1,0 +1,56 @@
+# Aspire — mentors for FIRST robotics teams
+
+**Live:** https://aspire-mentors.vercel.app
+
+Aspire connects new FIRST LEGO League Challenge and FIRST Tech Challenge teams from the «Keleshek mektebi» school network in Kazakhstan with experienced teams and coaches who mentor them. It is run by the robotics team Aspire FTC (Astana) as an outreach project.
+
+*Русская версия ниже.*
+
+## Features
+
+- **Accounts** for teams and mentors (email + password, signed HttpOnly session cookie).
+- **Mentor matching**: teams browse approved mentors, filter by program (FLL / FTC) and skill, send a request; mentors accept or decline. Mentors set how many teams they can take.
+- **Contacts**: phone / Telegram shared only with the matched mentor and the organizers.
+- **Built-in chat** between a team and an approved mentor, with unread badges.
+- **Events**: organizers publish workshops; teams and mentors sign up in one click.
+- **Admin panel** (`/admin`): approve mentors, review teams and messages, manage events, edit site texts (About, FAQ, contacts), visit statistics, issue temporary passwords.
+
+## Tech stack
+
+- Static HTML/CSS/vanilla JS frontend (no build step).
+- Vercel Serverless Functions (Node.js, ES modules) in `api/`.
+- Vercel Blob (private store) as a JSON document store: `users/`, `chats/`, `events/`, `messages/`, `content/`, `stats/`.
+
+```
+index.html  app.js       landing page, registration and login
+app.html    dash.js      user cabinet (mentors, teams, requests, chat, events, profile)
+admin.html  admin.js     organizer panel
+fields.js                shared form definitions and helpers
+style.css                styles
+api/_store.js            storage, auth, validation helpers (not an endpoint)
+api/auth.js              register / login / logout
+api/me.js                profile, mentor requests, event sign-ups
+api/chat.js              conversations
+api/admin.js             admin actions
+api/content.js           public site content, contact form
+api/stats.js  visit.js   public counters
+```
+
+## Run your own copy
+
+1. Create a Vercel project from this repository (framework preset: **Other**, no build command).
+2. Add a **Blob** store to the project (this sets `BLOB_READ_WRITE_TOKEN`).
+3. Set environment variables:
+   - `ADMIN_PASSWORD` — password for `/admin`
+   - `SESSION_SECRET` — any long random string
+4. Deploy.
+
+No secrets are stored in this repository.
+
+---
+
+## Aspire — менторы для команд FLL и FTC
+
+Платформа, где команды FLL Challenge и FTC из школ «Келешек мектебі» находят менторов — опытные команды и тренеров. Регистрация команд и менторов, выбор ментора и запросы, чат, контакты (телефон и Telegram видит только ментор команды), запись на мастер-классы и панель организаторов. Проект ведёт команда Aspire FTC (Астана).
+
+Сайт: https://aspire-mentors.vercel.app
