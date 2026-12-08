@@ -1,0 +1,207 @@
+import { put, get, list, del } from '@vercel/blob';
+export { del };
+import { timingSafeEqual, createHash, createHmac, scryptSync, randomBytes } from 'node:crypto';
+
+export async function readJSON(pathname) {
+  const r = await get(pathname, { access: 'private', useCache: false });
+  if (!r || !r.stream) return null;
+  const text = await new Response(r.stream).text();
+  return { data: JSON.parse(text), etag: r.blob?.etag || r.headers?.get('etag') || null };
+}
+export const readData = p => readJSON(p).then(r => r?.data || null).catch(() => null);
+
+export async function listJSON(prefix) {
+  const blobs = [];
+  let cursor;
+  do {
+    const page = await list({ prefix, cursor, limit: 1000 });
+    blobs.push(...page.blobs);
+    cursor = page.hasMore ? page.cursor : undefined;
+  } while (cursor);
+  const out = await Promise.all(blobs.map(async b => {
+    try { const r = await readJSON(b.pathname); return r ? { ...r.data, path: b.pathname } : null; }
+    catch { return null; }
+  }));
+  return out.filter(Boolean).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+
+export async function writeJSON(pathname, data, opts = {}) {
+  return put(pathname, JSON.stringify(data, null, 2), {
+    access: 'private', contentType: 'application/json', addRandomSuffix: false, ...opts,
+  });
+}
+
+export function parseBody(req) {
+  let b = req.body;
+  if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
+  return b || {};
+}
+
+const sha = s => createHash('sha256').update(String(s)).digest();
+export function checkPassword(pw) {
+  const real = process.env.ADMIN_PASSWORD || '';
+  if (!real || typeof pw !== 'string') return false;
+  return timingSafeEqual(sha(pw), sha(real));
+}
+
+export const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Almaty' });
+
+/* ---------- accounts ---------- */
+export const normEmail = e => String(e || '').trim().toLowerCase();
+export const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) && e.length <= 120;
+export const uidFor = email => createHash('sha256').update('aspire:' + normEmail(email)).digest('hex').slice(0, 24);
+export const userPath = uid => `users/${uid}.json`;
+
+export function hashPassword(pw) {
+  const salt = randomBytes(16).toString('hex');
+  return `scrypt$${salt}$${scryptSync(pw, salt, 32).toString('hex')}`;
+}
+export function verifyPassword(pw, stored) {
+  const [, salt, hex] = String(stored || '').split('$');
+  if (!salt || !hex) return false;
+  const a = scryptSync(String(pw), salt, 32), b = Buffer.from(hex, 'hex');
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+const key = () => sha('aspire-session:' + (process.env.SESSION_SECRET || process.env.BLOB_READ_WRITE_TOKEN || ''));
+const b64 = s => Buffer.from(s).toString('base64url');
+const COOKIE = 'aspire_s';
+const MAX_AGE = 60 * 60 * 24 * 30;
+
+export function setSession(res, uid) {
+  const payload = b64(JSON.stringify({ uid, exp: Date.now() + MAX_AGE * 1000 }));
+  const sig = createHmac('sha256', key()).update(payload).digest('base64url');
+  res.setHeader('Set-Cookie', `${COOKIE}=${payload}.${sig}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${MAX_AGE}`);
+}
+export function clearSession(res) {
+  res.setHeader('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
+}
+export function sessionUid(req) {
+  const raw = String(req.headers?.cookie || '').split(/;\s*/).find(c => c.startsWith(COOKIE + '='));
+  if (!raw) return null;
+  const [payload, sig] = raw.slice(COOKIE.length + 1).split('.');
+  if (!payload || !sig) return null;
+  const want = createHmac('sha256', key()).update(payload).digest();
+  const got = Buffer.from(sig, 'base64url');
+  if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
+  try {
+    const p = JSON.parse(Buffer.from(payload, 'base64url').toString());
+    return p.exp > Date.now() && /^[a-f0-9]{24}$/.test(p.uid) ? p.uid : null;
+  } catch { return null; }
+}
+export async function currentUser(req) {
+  const uid = sessionUid(req);
+  if (!uid) return null;
+  const u = await readData(userPath(uid));
+  return u ? { ...u, id: uid } : null;
+}
+
+/* ---------- profile fields ---------- */
+export const FIELDS = {
+  team: ['name', 'program', 'number', 'school', 'city', 'coach', 'phone', 'telegram', 'members', 'exp', 'help', 'note'],
+  mentor: ['name', 'program', 'mentor_for', 'number', 'city', 'format', 'slots', 'skills', 'awards', 'phone', 'telegram', 'contact'],
+};
+export const REQUIRED = {
+  team: ['name', 'program', 'school', 'city', 'coach', 'phone'],
+  mentor: ['name', 'program', 'mentor_for', 'city'],
+};
+const clean = v => Array.isArray(v) ? v.slice(0, 10).map(x => String(x).trim().slice(0, 60)).filter(Boolean) : String(v ?? '').trim().slice(0, 600);
+export function pickProfile(role, body) {
+  const o = {};
+  for (const f of FIELDS[role]) if (body[f] != null && body[f] !== '' && !(Array.isArray(body[f]) && !body[f].length)) o[f] = clean(body[f]);
+  if (o.slots) o.slots = String(Math.min(10, Math.max(1, parseInt(o.slots, 10) || 1)));
+  if (o.telegram) o.telegram = o.telegram.replace(/^https?:\/\/(www\.)?t(elegram)?\.me\//i, '').replace(/^@/, '').replace(/[^\w]/g, '').slice(0, 32);
+  if (!o.telegram) delete o.telegram;
+  return o;
+}
+export const missingField = (role, o) => REQUIRED[role].find(f => !o[f] || (Array.isArray(o[f]) && !o[f].length))
+  || (role === 'mentor' && !o.phone && !o.telegram ? 'phone_or_telegram' : undefined);
+
+export function forOf(m) {
+  if (Array.isArray(m.mentor_for) && m.mentor_for.length) return m.mentor_for;
+  const p = String(m.program || '');
+  return p.includes('+') ? ['FLL Challenge', 'FTC'] : p === 'FTC' ? ['FTC'] : ['FLL Challenge'];
+}
+
+/* public views */
+export const publicMentor = (m, taken) => ({
+  id: m.id, name: m.name, program: m.program, mentor_for: forOf(m), number: m.number, city: m.city,
+  format: m.format, slots: m.slots || '2', taken, skills: m.skills || [], awards: m.awards, contact: m.contact,
+  phone: m.phone, telegram: m.telegram,
+});
+export const publicTeam = t => ({
+  id: t.id, name: t.name, program: t.program || 'FLL Challenge', number: t.number, school: t.school,
+  city: t.city, members: t.members, exp: t.exp, help: t.help || [], hasMentor: t.request?.status === 'accepted',
+});
+export const ownView = u => { const { passHash, path, ...rest } = u; return rest; };
+
+export async function allUsers() {
+  const list = await listJSON('users/');
+  return list.map(u => ({ ...u, id: u.path.replace(/^users\//, '').replace(/\.json$/, '') }));
+}
+
+export const randomId = (n = 10) => randomBytes(n).toString('hex').slice(0, n);
+export function tempPassword() {
+  const a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from(randomBytes(10), b => a[b % a.length]).join('');
+}
+export const str = (v, n = 600) => String(v ?? '').trim().slice(0, n);
+
+/* site content (editable in admin) */
+export const DEFAULT_CONTENT = {
+  about: {
+    lead: 'Aspire — проект робототехнической команды Aspire FTC из Астаны для школ «Келешек мектебі».',
+    text: 'Мы помогаем командам FIRST LEGO League Challenge и FIRST Tech Challenge найти опытных наставников. Менторы — команды и тренеры, которые уже прошли сезоны и готовы делиться опытом: как собрать и запрограммировать робота, подготовить Innovation Project и показать Core Values на соревнованиях.\n\nКроме наставничества мы проводим мастер-классы и помогаем открывать кружки робототехники в школах.',
+    points: [
+      { t: 'Наставничество', d: 'Каждая команда выбирает ментора под свою программу и задачи.' },
+      { t: 'Мастер-классы', d: 'Открытые занятия по роботу, коду, проекту и Core Values.' },
+      { t: 'Сообщество', d: 'Команды FLL и FTC видят друг друга и обмениваются опытом.' },
+    ],
+  },
+  team: [],
+  faq: [
+    { q: 'Кто может зарегистрироваться?', a: 'Команды FLL Challenge и FTC из школ «Келешек мектебі», а также опытные команды и наставники, которые хотят стать менторами.' },
+    { q: 'Как выбрать ментора?', a: 'Войдите в кабинет, откройте вкладку «Менторы» и нажмите «Выбрать ментором». Ментор увидит запрос и подтвердит его, после этого вы увидите его контакты.' },
+    { q: 'Я зарегистрировался ментором, но меня нет в списке', a: 'Профиль ментора сначала проверяют организаторы. После одобрения команды увидят вас в кабинете.' },
+    { q: 'Кто видит телефон команды?', a: 'Только организаторы и тот ментор, которому команда отправила запрос.' },
+    { q: 'Забыл пароль. Что делать?', a: 'Напишите нам через форму в разделе «Контакты» с email, на который зарегистрирован аккаунт. Организаторы выдадут временный пароль.' },
+  ],
+  contacts: { instagram: '', telegram: '', email: '', phone: '', city: 'Астана' },
+};
+export async function getContent() {
+  const c = await readData('content/site.json');
+  return { ...DEFAULT_CONTENT, ...(c || {}), about: { ...DEFAULT_CONTENT.about, ...(c?.about || {}) }, contacts: { ...DEFAULT_CONTENT.contacts, ...(c?.contacts || {}) } };
+}
+export function cleanContent(b) {
+  const arr = (a, n) => (Array.isArray(a) ? a : []).slice(0, n);
+  return {
+    about: {
+      lead: str(b?.about?.lead, 300), text: str(b?.about?.text, 3000),
+      points: arr(b?.about?.points, 6).map(p => ({ t: str(p.t, 60), d: str(p.d, 240) })).filter(p => p.t),
+    },
+    team: arr(b?.team, 24).map(p => ({ name: str(p.name, 80), role: str(p.role, 80), bio: str(p.bio, 300) })).filter(p => p.name),
+    faq: arr(b?.faq, 30).map(p => ({ q: str(p.q, 200), a: str(p.a, 1200) })).filter(p => p.q && p.a),
+    contacts: Object.fromEntries(['instagram', 'telegram', 'email', 'phone', 'city'].map(k => [k, str(b?.contacts?.[k], 120)])),
+  };
+}
+
+/* events */
+export async function allEvents() {
+  const list = await listJSON('events/');
+  return list.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+}
+export const publicEvent = (e, uid) => ({
+  id: e.id, title: e.title, date: e.date, place: e.place, desc: e.desc, program: e.program || 'Все',
+  capacity: e.capacity || 0, count: (e.signups || []).length, going: !!uid && (e.signups || []).some(s => s.uid === uid),
+});
+export const isUpcoming = e => String(e.date || '') >= new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 16);
+
+/* chat */
+export const chatPath = (a, b) => `chats/${[a, b].sort().join('_')}.json`;
+export function canChat(u1, u2) {
+  if (!u1 || !u2 || u1.id === u2.id) return false;
+  const roles = [u1.role, u2.role].sort().join();
+  if (roles !== 'mentor,team') return false;
+  const mentor = u1.role === 'mentor' ? u1 : u2;
+  return mentor.approved === true;
+}
