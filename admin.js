@@ -25,7 +25,8 @@ const search=()=>`<div class="filters"><input id="aq" type="search" placeholder=
 const hit=o=>!q||JSON.stringify(o).toLowerCase().includes(q.toLowerCase());
 const uidOf=p=>String(p||'').slice(6,30);
 const badgeBtns=a=>a.account?(a.role==='mentor'?['certified','ambassador','star']:['ambassador','star']).map(k=>{const on=!!a.badges?.[k];return `<button class="btn ghost sm${on?' on':''}" data-badge="${k}" data-bpath="${esc(a.path)}" data-on="${on?'0':'1'}">${on?'✓ ':'+ '}${esc(A.BADGES[k][0])}</button>`}).join(''):'';
-const userActs=a=>a.account?`<div class="acts"><button class="btn sm" data-cab="${esc(a.path)}">Открыть кабинет</button>${badgeBtns(a)}</div><div class="acts"><button class="btn ghost sm" data-reset="${esc(a.path)}">Выдать временный пароль</button><button class="btn ghost sm danger" data-del="${esc(a.path)}" data-name="${esc(a.name)}">Удалить</button></div><div class="msg" data-out="${esc(a.path)}"></div>`
+const roleBtn=a=>`<button class="btn ghost sm" data-role="${a.role==='mentor'?'team':'mentor'}" data-rpath="${esc(a.path)}" data-name="${esc(a.name)}">${a.role==='mentor'?'Перевести в команды':'Перевести в менторы'}</button>`;
+const userActs=a=>a.account?`<div class="acts"><button class="btn sm" data-cab="${esc(a.path)}">Открыть кабинет</button>${badgeBtns(a)}</div><div class="acts"><button class="btn ghost sm" data-reset="${esc(a.path)}">Выдать временный пароль</button>${roleBtn(a)}<button class="btn ghost sm danger" data-del="${esc(a.path)}" data-name="${esc(a.name)}">Удалить</button></div><div class="msg" data-out="${esc(a.path)}"></div>`
   :`<div class="acts"><button class="btn ghost sm danger" data-del="${esc(a.path)}" data-name="${esc(a.name)}">Удалить заявку</button></div>`;
 const st={pending:'ждёт ответа',accepted:'принял',declined:'отказал'};
 
@@ -96,7 +97,7 @@ function cabView(c,empty){
   return `<div class="cab-head"><button class="btn ghost sm" data-cabback>← Назад к списку</button><button class="btn ghost sm" data-cab="${esc(u.path)}">Обновить</button></div>
   <article class="app"><h3>${esc(u.name)} <span class="tag">${team?'Команда':'Ментор'}</span> ${A.badges(u)}</h3>
   <div class="meta">Аккаунт создан ${esc(when(u.createdAt))} · последний вход: ${esc(u.lastSeen?when(u.lastSeen):'нет данных')}</div>
-  ${dl(prof)}<div class="acts">${badgeBtns(u)}</div><div class="acts"><button class="btn ghost sm" data-reset="${esc(u.path)}">Выдать временный пароль</button></div><div class="msg" data-out="${esc(u.path)}"></div></article>
+  ${dl(prof)}<div class="acts">${badgeBtns(u)}</div><div class="acts"><button class="btn ghost sm" data-reset="${esc(u.path)}">Выдать временный пароль</button>${roleBtn(u)}</div><div class="msg" data-out="${esc(u.path)}"></div></article>
   <h3 class="sub-h">${team?'Ментор команды':'Команды (менти)'}</h3>
   ${c.rel.length?`<div class="apps">${c.rel.map(r=>`<div class="app rel"><b>${esc(r.name)}${r.program?' <span class="tag">'+esc(r.program)+'</span>':''}</b><span class="badge ${r.status==='accepted'?'on':r.status==='declined'?'off':''}">${esc(rst[r.status]||r.status)}</span><span class="meta">${esc(when(r.at))}</span></div>`).join('')}</div>`:empty(team?'Команда ещё не выбрала ментора.':'Запросов от команд пока нет.')}
   <h3 class="sub-h">Мероприятия</h3>
@@ -127,6 +128,8 @@ $('#aview').addEventListener('click',e=>{
   if(d.cab){openCab(d.cab,t);return}
   if('cabback' in d){cab=null;render();return}
   if(d.badge){doAct({action:'setBadge',path:d.bpath,badge:d.badge,on:d.on==='1'},'',t,async()=>{await load();if(cab)await openCab(cab.user.path);say(d.on==='1'?'Значок выдан.':'Значок снят.',true)});return}
+  if(d.role){const toM=d.role==='mentor';if(!confirm(toM?`Перевести «${d.name}» в менторы? Текущий ментор и предложения этой команды будут сброшены. Ментор сразу станет одобренным.`:`Перевести «${d.name}» в команды? Все команды этого ментора останутся без ментора, его предложения будут отозваны.`))return;
+    doAct({action:'setRole',path:d.rpath,role:d.role},'',t,async()=>{await load();if(cab)await openCab(cab.user.path);say(toM?'Аккаунт переведён в менторы.':'Аккаунт переведён в команды.',true)});return}
   if(d.approve)doAct({action:'approve',path:d.path,approved:d.approve==='1'},d.approve==='1'?'Ментор одобрен.':'Одобрение снято.',t);
   else if(d.reset){if(!confirm('Выдать новый временный пароль? Старый перестанет работать.'))return;
     doAct({action:'resetPassword',path:d.reset},'',t,r=>{t.disabled=false;const o=document.querySelector(`[data-out="${CSS.escape(d.reset)}"]`);A.msg(o,'Временный пароль: '+r.password+' — передайте его владельцу аккаунта, он сможет сменить пароль в профиле.',true)})}

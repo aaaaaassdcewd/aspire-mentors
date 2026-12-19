@@ -77,6 +77,42 @@ export default async function handler(req, res) {
         await writeJSON(path, cur, { allowOverwrite: true });
         return res.status(200).json({ ok: true });
       }
+      case 'setRole': {
+        if (!/^users\/[a-f0-9]{24}\.json$/.test(path)) return res.status(400).json({ error: 'path' });
+        const role = String(body.role || '');
+        if (!['team', 'mentor'].includes(role)) return res.status(400).json({ error: 'role' });
+        const cur = await readData(path);
+        if (!cur) return res.status(404).json({ error: 'not found' });
+        if (cur.role === role) return res.status(200).json({ ok: true, unchanged: true });
+        const uid = path.slice(6, 30), at = new Date().toISOString();
+        const prog = String(cur.program || '');
+        if (role === 'team') {
+          // was a mentor: release its teams and withdraw its offers
+          const users = await allUsers();
+          for (const t of users.filter(x => x.role === 'team' && x.id !== uid)) {
+            const hadReq = t.request?.mentorId === uid;
+            const hadOff = (t.offers || []).some(o => o.mentorId === uid);
+            if (!hadReq && !hadOff) continue;
+            const fresh = await readData(t.path); if (!fresh) continue;
+            if (fresh.request?.mentorId === uid) delete fresh.request;
+            fresh.offers = (fresh.offers || []).filter(o => o.mentorId !== uid);
+            fresh.updatedAt = at;
+            await writeJSON(t.path, fresh, { allowOverwrite: true });
+          }
+          cur.program = prog === 'FTC' ? 'FTC' : 'FLL Challenge';
+          delete cur.mentor_for; delete cur.approved;
+          if (cur.badges) delete cur.badges.certified;
+        } else {
+          // was a team: drop its own mentor request and offers it received
+          delete cur.request; cur.offers = [];
+          cur.mentor_for = prog === 'FTC' ? ['FTC'] : ['FLL Challenge'];
+          cur.slots = cur.slots || '2';
+          cur.approved = true; cur.reviewedAt = at;
+        }
+        cur.role = role; cur.roleChangedAt = at; cur.updatedAt = at;
+        await writeJSON(path, cur, { allowOverwrite: true });
+        return res.status(200).json({ ok: true });
+      }
       case 'cabinet': {
         if (!/^users\/[a-f0-9]{24}\.json$/.test(path)) return res.status(400).json({ error: 'path' });
         const uid = path.slice(6, 30);
