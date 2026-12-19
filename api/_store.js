@@ -68,15 +68,17 @@ const b64 = s => Buffer.from(s).toString('base64url');
 const COOKIE = 'aspire_s';
 const MAX_AGE = 60 * 60 * 24 * 30;
 
-export function setSession(res, uid) {
-  const payload = b64(JSON.stringify({ uid, exp: Date.now() + MAX_AGE * 1000 }));
+export function setSession(res, uid, imp = false) {
+  const age = imp ? 2 * 3600 : MAX_AGE;
+  const payload = b64(JSON.stringify(imp ? { uid, imp: 1, exp: Date.now() + age * 1000 } : { uid, exp: Date.now() + age * 1000 }));
   const sig = createHmac('sha256', key()).update(payload).digest('base64url');
-  res.setHeader('Set-Cookie', `${COOKIE}=${payload}.${sig}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${MAX_AGE}`);
+  res.setHeader('Set-Cookie', `${COOKIE}=${payload}.${sig}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`);
 }
 export function clearSession(res) {
   res.setHeader('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
 }
-export function sessionUid(req) {
+export function sessionUid(req) { return sessionInfo(req)?.uid || null; }
+export function sessionInfo(req) {
   const raw = String(req.headers?.cookie || '').split(/;\s*/).find(c => c.startsWith(COOKIE + '='));
   if (!raw) return null;
   const [payload, sig] = raw.slice(COOKIE.length + 1).split('.');
@@ -86,14 +88,14 @@ export function sessionUid(req) {
   if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
   try {
     const p = JSON.parse(Buffer.from(payload, 'base64url').toString());
-    return p.exp > Date.now() && /^[a-f0-9]{24}$/.test(p.uid) ? p.uid : null;
+    return p.exp > Date.now() && /^[a-f0-9]{24}$/.test(p.uid) ? p : null;
   } catch { return null; }
 }
 export async function currentUser(req) {
-  const uid = sessionUid(req);
-  if (!uid) return null;
-  const u = await readData(userPath(uid));
-  return u ? { ...u, id: uid } : null;
+  const info = sessionInfo(req);
+  if (!info) return null;
+  const u = await readData(userPath(info.uid));
+  return u ? { ...u, id: info.uid, imp: !!info.imp } : null;
 }
 
 /* ---------- profile fields ---------- */
@@ -124,14 +126,16 @@ export function forOf(m) {
 }
 
 /* public views */
+export const bdg = u => ({ certified: !!u?.badges?.certified, ambassador: !!u?.badges?.ambassador, star: !!u?.badges?.star });
+
 export const publicMentor = (m, taken) => ({
   id: m.id, name: m.name, program: m.program, mentor_for: forOf(m), number: m.number, city: m.city,
   format: m.format, slots: m.slots || '2', taken, skills: m.skills || [], awards: m.awards, contact: m.contact,
-  phone: m.phone, telegram: m.telegram,
+  phone: m.phone, telegram: m.telegram, badges: bdg(m),
 });
 export const publicTeam = t => ({
   id: t.id, name: t.name, program: t.program || 'FLL Challenge', number: t.number, school: t.school,
-  city: t.city, members: t.members, exp: t.exp, help: t.help || [], hasMentor: t.request?.status === 'accepted',
+  city: t.city, members: t.members, exp: t.exp, help: t.help || [], hasMentor: t.request?.status === 'accepted', badges: bdg(t),
 });
 export const ownView = u => { const { passHash, path, ...rest } = u; return rest; };
 

@@ -13,11 +13,16 @@ export default async function handler(req, res) {
     if (!me) return res.status(401).json({ error: 'auth' });
 
     if (req.method === 'GET') {
+      if (!me.imp && (!me.lastSeen || Date.now() - Date.parse(me.lastSeen) > 15 * 60e3)) {
+        const f = await readData(userPath(me.id));
+        if (f) { f.lastSeen = new Date().toISOString(); await writeJSON(userPath(me.id), f, { allowOverwrite: true }).catch(() => {}); }
+      }
       const [users, events] = await Promise.all([allUsers(), allEvents()]);
       const mentors = users.filter(u => u.role === 'mentor' && u.approved === true);
       const teams = users.filter(u => u.role === 'team');
       const out = {
-        me: ownView(me),
+        me: { ...ownView(me), imp: undefined },
+        impersonated: me.imp,
         mentors: mentors.filter(m => m.id !== me.id).map(m => publicMentor(m, takenBy(users, m.id))),
         teams: teams.filter(t => t.id !== me.id).map(publicTeam),
         events: events.filter(isUpcoming).map(e => publicEvent(e, me.id)),
@@ -48,6 +53,7 @@ export default async function handler(req, res) {
       if (miss) return res.status(400).json({ error: miss === 'phone_or_telegram' ? 'Укажите телефон или Telegram.' : 'Заполните обязательные поля.' });
       for (const k of Object.keys(profile)) fresh[k] = profile[k];
       for (const k of FIELDS[fresh.role]) if (!(k in profile)) delete fresh[k];
+      if (body.newPassword && me.imp) return res.status(403).json({ error: 'В режиме администратора пароль менять нельзя.' });
       if (body.newPassword) {
         if (!verifyPassword(String(body.oldPassword || ''), fresh.passHash)) return res.status(400).json({ error: 'Текущий пароль неверный.' });
         if (String(body.newPassword).length < 8) return res.status(400).json({ error: 'Новый пароль короче 8 символов.' });

@@ -1,6 +1,6 @@
 {
 const A=window.Aspire,$=s=>document.querySelector(s),esc=A.esc;
-let pw='',data=null,view='teams',q='',editing=null;
+let pw='',data=null,view='teams',q='',editing=null,cab=null;
 const store={get(){try{return sessionStorage.getItem('aspire-admin')||''}catch(e){return ''}},set(v){try{v?sessionStorage.setItem('aspire-admin',v):sessionStorage.removeItem('aspire-admin')}catch(e){}}};
 const day=d=>new Date(d).toLocaleDateString('en-CA',{timeZone:'Asia/Almaty'});
 const when=d=>d?new Date(d).toLocaleString('ru-RU',{timeZone:'Asia/Almaty',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
@@ -23,7 +23,9 @@ function logout(){pw='';store.set('');show(false)}
 const dl=pairs=>'<dl>'+pairs.filter(p=>p[1]!=null&&String(p[1]).length).map(([k,val])=>`<dt>${k}</dt><dd>${esc(Array.isArray(val)?val.join(', '):val)}</dd>`).join('')+'</dl>';
 const search=()=>`<div class="filters"><input id="aq" type="search" placeholder="Поиск" aria-label="Поиск" value="${esc(q)}"></div>`;
 const hit=o=>!q||JSON.stringify(o).toLowerCase().includes(q.toLowerCase());
-const userActs=a=>a.account?`<div class="acts"><button class="btn ghost sm" data-reset="${esc(a.path)}">Выдать временный пароль</button><button class="btn ghost sm danger" data-del="${esc(a.path)}" data-name="${esc(a.name)}">Удалить</button></div><div class="msg" data-out="${esc(a.path)}"></div>`
+const uidOf=p=>String(p||'').slice(6,30);
+const badgeBtns=a=>a.account?(a.role==='mentor'?['certified','ambassador','star']:['ambassador','star']).map(k=>{const on=!!a.badges?.[k];return `<button class="btn ghost sm${on?' on':''}" data-badge="${k}" data-bpath="${esc(a.path)}" data-on="${on?'0':'1'}">${on?'✓ ':'+ '}${esc(A.BADGES[k][0])}</button>`}).join(''):'';
+const userActs=a=>a.account?`<div class="acts"><button class="btn sm" data-cab="${esc(a.path)}">Открыть кабинет</button>${badgeBtns(a)}</div><div class="acts"><button class="btn ghost sm" data-reset="${esc(a.path)}">Выдать временный пароль</button><button class="btn ghost sm danger" data-del="${esc(a.path)}" data-name="${esc(a.name)}">Удалить</button></div><div class="msg" data-out="${esc(a.path)}"></div>`
   :`<div class="acts"><button class="btn ghost sm danger" data-del="${esc(a.path)}" data-name="${esc(a.name)}">Удалить заявку</button></div>`;
 const st={pending:'ждёт ответа',accepted:'принял',declined:'отказал'};
 
@@ -38,15 +40,16 @@ function render(){
   $('#bars').innerHTML=rows.map(([d,n])=>`<div class="bar"><span>${esc(new Date(d+'T12:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'}))}</span><i style="width:${n/max*100}%"></i><em>${n}</em></div>`).join('');
   for(const b of document.querySelectorAll('#atabs .tab')){b.setAttribute('aria-selected',b.dataset.v===view);if(b.dataset.v==='messages')b.textContent='Сообщения'+(unread?` (${unread})`:'');if(b.dataset.v==='mentors'){const p=data.mentors.filter(m=>!m.approved).length;b.textContent='Менторы'+(p?` (${p} ждут)`:'')}}
   const el=$('#aview'),empty=t=>`<div class="empty"><b>Пока пусто</b>${t}</div>`;
+  if(cab){el.innerHTML=cabView(cab,empty);return}
 
   if(view==='teams'){
     const list=data.teams.filter(hit);
-    el.innerHTML=search()+(list.length?`<div class="apps">${list.map(a=>`<article class="app"><h3>${esc(a.name)}${a.number?' <span class="meta">#'+esc(a.number)+'</span>':''} <span class="tag">${esc(a.program||'FLL Challenge')}</span></h3><div class="meta">${esc(when(a.createdAt))}</div>
-      ${dl([['Аккаунт',a.account?a.email:'старая заявка без аккаунта'],['Ментор',a.mentorName?a.mentorName+' ('+(st[a.requestStatus]||'')+')':'не выбран'],['Школа',a.school],['Город',a.city],['Тренер',a.coach],['Телефон',a.phone],['Telegram',a.telegram?'@'+a.telegram:''],['Участников',a.members],['Опыт',a.exp],['Нужна помощь',a.help],['Комментарий',a.note]])}${userActs(a)}</article>`).join('')}</div>`:empty('Зарегистрированные команды появятся здесь.'));
+    el.innerHTML=search()+(list.length?`<div class="apps">${list.map(a=>`<article class="app"><h3>${esc(a.name)}${a.number?' <span class="meta">#'+esc(a.number)+'</span>':''} <span class="tag">${esc(a.program||'FLL Challenge')}</span> ${A.badges(a)}</h3><div class="meta">${esc(when(a.createdAt))}</div>
+      ${dl([['Аккаунт',a.account?a.email:'старая заявка без аккаунта'],['Ментор',a.mentorName?a.mentorName+' ('+(st[a.requestStatus]||'')+')':'не выбран'],['Школа',a.school],['Город',a.city],['Тренер',a.coach],['Телефон',a.phone],['Telegram',a.telegram?'@'+a.telegram:''],['Участников',a.members],['Опыт',a.exp],['Нужна помощь',a.help],['Комментарий',a.note],['Последний вход',when(a.lastSeen)]])}${userActs(a)}</article>`).join('')}</div>`:empty('Зарегистрированные команды появятся здесь.'));
   }else if(view==='mentors'){
     const list=data.mentors.filter(hit).sort((a,b)=>(a.approved?1:0)-(b.approved?1:0));
-    el.innerHTML=search()+(list.length?`<div class="apps">${list.map(a=>`<article class="app"><h3>${esc(a.name)} <span class="badge ${a.approved?'on':''}">${a.approved?'Одобрен':'Ждёт проверки'}</span></h3><div class="meta">${esc(when(a.createdAt))}</div>
-      ${dl([['Аккаунт',a.account?a.email:'старая заявка без аккаунта'],['Менторит',a.mentor_for],['Опыт',a.program],['Номер',a.number],['Город',a.city],['Формат',a.format],['Мест',a.slots],['Команды',a.taken?.length?a.taken:null],['Направления',a.skills],['Достижения',a.awards],['Телефон',a.phone],['Telegram',a.telegram?'@'+a.telegram:''],['Другие контакты',a.contact]])}
+    el.innerHTML=search()+(list.length?`<div class="apps">${list.map(a=>`<article class="app"><h3>${esc(a.name)} <span class="badge ${a.approved?'on':''}">${a.approved?'Одобрен':'Ждёт проверки'}</span> ${A.badges(a)}</h3><div class="meta">${esc(when(a.createdAt))}</div>
+      ${dl([['Аккаунт',a.account?a.email:'старая заявка без аккаунта'],['Менторит',a.mentor_for],['Опыт',a.program],['Номер',a.number],['Город',a.city],['Формат',a.format],['Мест',a.slots],['Команды',a.taken?.length?a.taken:null],['Направления',a.skills],['Достижения',a.awards],['Телефон',a.phone],['Telegram',a.telegram?'@'+a.telegram:''],['Другие контакты',a.contact],['Последний вход',when(a.lastSeen)]])}
       <div class="acts"><button class="btn sm ${a.approved?'ghost':''}" data-path="${esc(a.path)}" data-approve="${a.approved?'0':'1'}">${a.approved?'Снять одобрение':'Одобрить — команды увидят ментора'}</button></div>${userActs(a)}</article>`).join('')}</div>`:empty('Зарегистрированные менторы появятся здесь.'));
   }else if(view==='messages'){
     const list=data.messages.filter(hit);
@@ -85,6 +88,27 @@ function render(){
   }
 }
 
+const rst={pending:'ждёт ответа',accepted:'принят',declined:'отказ'};
+function cabView(c,empty){
+  const u=c.user,team=u.role==='team';
+  const prof=team?[['Email',u.email],['Программа',u.program],['Номер',u.number],['Школа',u.school],['Город',u.city],['Тренер',u.coach],['Телефон',u.phone],['Telegram',u.telegram?'@'+u.telegram:''],['Участников',u.members],['Опыт',u.exp],['Нужна помощь',u.help],['Комментарий',u.note]]
+    :[['Email',u.email],['Статус',u.approved?'одобрен':'ждёт проверки'],['Менторит',u.mentor_for],['Опыт',u.program],['Номер',u.number],['Город',u.city],['Формат',u.format],['Мест',u.slots],['Направления',u.skills],['Достижения',u.awards],['Телефон',u.phone],['Telegram',u.telegram?'@'+u.telegram:''],['Другие контакты',u.contact]];
+  return `<div class="cab-head"><button class="btn ghost sm" data-cabback>← Назад к списку</button><button class="btn ghost sm" data-cab="${esc(u.path)}">Обновить</button></div>
+  <article class="app"><h3>${esc(u.name)} <span class="tag">${team?'Команда':'Ментор'}</span> ${A.badges(u)}</h3>
+  <div class="meta">Аккаунт создан ${esc(when(u.createdAt))} · последний вход: ${esc(u.lastSeen?when(u.lastSeen):'нет данных')}</div>
+  ${dl(prof)}<div class="acts">${badgeBtns(u)}</div><div class="acts"><button class="btn ghost sm" data-reset="${esc(u.path)}">Выдать временный пароль</button></div><div class="msg" data-out="${esc(u.path)}"></div></article>
+  <h3 class="sub-h">${team?'Ментор команды':'Команды (менти)'}</h3>
+  ${c.rel.length?`<div class="apps">${c.rel.map(r=>`<div class="app rel"><b>${esc(r.name)}${r.program?' <span class="tag">'+esc(r.program)+'</span>':''}</b><span class="badge ${r.status==='accepted'?'on':r.status==='declined'?'off':''}">${esc(rst[r.status]||r.status)}</span><span class="meta">${esc(when(r.at))}</span></div>`).join('')}</div>`:empty(team?'Команда ещё не выбрала ментора.':'Запросов от команд пока нет.')}
+  <h3 class="sub-h">Мероприятия</h3>
+  ${c.events.length?`<div class="apps">${c.events.map(e=>`<div class="app rel"><b>${esc(e.title)}</b><span class="meta">${esc(String(e.date).replace('T',' '))}</span></div>`).join('')}</div>`:empty('Не записан ни на одно мероприятие.')}
+  <h3 class="sub-h">Переписка</h3>
+  ${c.chats.length?`<div class="apps">${c.chats.map(ch=>`<details class="pw" data-chatpath="${esc(ch.path)}"><summary>С «${esc(ch.with)}» · сообщений: ${ch.count} · ${esc(when(ch.last))}</summary><div class="msgs adm" data-chatbox><p class="meta">Загрузка…</p></div></details>`).join('')}</div>`:empty('Переписки нет.')}`;
+}
+async function openCab(path,btn){
+  if(btn)btn.disabled=true;
+  try{cab=await call({action:'cabinet',path});render();window.scrollTo({top:$('#atabs').offsetTop-80})}
+  catch(e){if(e.message==='auth'){logout();return}say(e.message,false);if(btn)btn.disabled=false}
+}
 function collectSite(f){
   const g=n=>[...f.querySelectorAll(`[data-g="${n}"]`)].map(r=>Object.fromEntries([...r.querySelectorAll('[data-k]')].map(i=>[i.dataset.k,i.value.trim()])));
   return{about:{lead:f.querySelector('[name=lead]').value,text:f.querySelector('[name=text]').value,points:g('points')},team:g('team'),faq:g('faq'),
@@ -96,10 +120,13 @@ async function doAct(body,okText,btn,after){
   catch(e){if(e.message==='auth'){logout();return}say(e.message,false);if(btn)btn.disabled=false}
 }
 
-$('#atabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;q='';$('#pMsg').className='msg';render()});
+$('#atabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;q='';cab=null;$('#pMsg').className='msg';render()});
 $('#aview').addEventListener('input',e=>{if(e.target.id==='aq'){q=e.target.value;const p=e.target.selectionStart;render();const i=$('#aq');i.focus();i.setSelectionRange(p,p)}});
 $('#aview').addEventListener('click',e=>{
   const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;
+  if(d.cab){openCab(d.cab,t);return}
+  if('cabback' in d){cab=null;render();return}
+  if(d.badge){doAct({action:'setBadge',path:d.bpath,badge:d.badge,on:d.on==='1'},'',t,async()=>{await load();if(cab)await openCab(cab.user.path);say(d.on==='1'?'Значок выдан.':'Значок снят.',true)});return}
   if(d.approve)doAct({action:'approve',path:d.path,approved:d.approve==='1'},d.approve==='1'?'Ментор одобрен.':'Одобрение снято.',t);
   else if(d.reset){if(!confirm('Выдать новый временный пароль? Старый перестанет работать.'))return;
     doAct({action:'resetPassword',path:d.reset},'',t,r=>{t.disabled=false;const o=document.querySelector(`[data-out="${CSS.escape(d.reset)}"]`);A.msg(o,'Временный пароль: '+r.password+' — передайте его владельцу аккаунта, он сможет сменить пароль в профиле.',true)})}
@@ -116,7 +143,10 @@ $('#aview').addEventListener('submit',e=>{
     doAct({action:'saveEvent',event:{id:editing?.id,title:v('title'),date:v('date').slice(0,16),place:v('place'),program:v('program'),capacity:v('capacity'),desc:v('desc')}},editing?.id?'Мероприятие сохранено.':'Мероприятие опубликовано.',btn,async()=>{editing=null;await load();say('Мероприятие сохранено и видно на сайте.',true)})}
   if(f.id==='siteForm')doAct({action:'saveContent',content:collectSite(f)},'',btn,async()=>{await load();say('Тексты сохранены. На сайте они обновятся в течение минуты.',true)});
 });
-$('#reload').addEventListener('click',load);
+$('#aview').addEventListener('toggle',async e=>{const det=e.target;if(!det.matches?.('details[data-chatpath]')||!det.open||det.dataset.loaded)return;det.dataset.loaded='1';const box=det.querySelector('[data-chatbox]');
+  try{const r=await call({action:'chat',path:det.dataset.chatpath});box.innerHTML=r.messages.map(m=>`<div class="bub"><b>${esc(m.from)}</b><p>${esc(m.text).replace(/\n/g,'<br>')}</p><time>${esc(when(m.at))}</time></div>`).join('')||'<p class="meta">Пусто</p>'}
+  catch(err){det.dataset.loaded='';box.innerHTML='<p class="meta">Не удалось загрузить.</p>'}},true);
+$('#reload').addEventListener('click',async()=>{await load();if(cab)openCab(cab.user.path)});
 $('#logout').addEventListener('click',logout);
 $('#login').addEventListener('submit',async e=>{
   e.preventDefault();const v=$('#pw').value;if(!v){A.msg($('#lMsg'),'Введите пароль.',false);return}

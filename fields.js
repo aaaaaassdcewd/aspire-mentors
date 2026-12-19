@@ -105,5 +105,7 @@ window.Aspire = (() => {
     if (o.contact) out.push(/^https:\/\//.test(o.contact) ? `<a class="chip-link" href="${esc(o.contact)}" target="_blank" rel="noopener">${esc(o.contact)}</a>` : `<span class="chip-link">${esc(o.contact)}</span>`);
     return out.join('');
   }
-  return { contacts, tgUser, esc, SPEC, LBL, fields, collect, missing, api, msg, forOf, link, SKILLS, dparts, eventCard, paras, initials };
+  const BADGES = { certified: ['Сертифицированный ментор', 'b-cert'], ambassador: ['Амбассадор Aspire', 'b-amb'], star: ['Звезда сезона', 'b-star'] };
+  const badges = o => Object.keys(BADGES).filter(k => o?.badges?.[k]).map(k => `<span class="hb ${BADGES[k][1]}">${BADGES[k][0]}</span>`).join('');
+  return { BADGES, badges, contacts, tgUser, esc, SPEC, LBL, fields, collect, missing, api, msg, forOf, link, SKILLS, dparts, eventCard, paras, initials };
 })();

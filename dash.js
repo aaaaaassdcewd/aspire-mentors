@@ -35,6 +35,8 @@ function head(){
     s=m.approved?`<span class="badge on">Профиль одобрен</span> Команды видят вас в списке. Занято мест: ${m.taken||0} из ${esc(m.slots||2)}.`
       :'<span class="badge">На проверке</span> Организаторы проверят профиль, после этого команды увидят вас и смогут отправлять запросы.';
   }
+  const mb=A.badges(m);
+  if(mb)s+=`<div class="hbs">${mb}</div>`;
   $('#status').innerHTML=s;
 }
 function filters(withSkill){
@@ -60,6 +62,7 @@ function mentorCard(m){
     act+=`<button class="btn ghost sm" data-chat="${esc(m.id)}">Написать</button>`;
   }
   return `<article class="mentor"><h3>${esc(m.name)}${m.number?' <span class="meta">#'+esc(m.number)+'</span>':''}</h3>
+  ${A.badges(m)?`<div class="hbs">${A.badges(m)}</div>`:''}
   <div class="meta">${esc(m.program)} · ${esc(m.city)}${m.format?' · '+esc(m.format):''}</div>
   <div class="meta">Менторит: <b class="ice">${esc(A.forOf(m).join(' и '))}</b> · свободно мест: <b class="ice">${free(m)}</b> из ${esc(m.slots)}</div>
   <div class="tags">${(m.skills||[]).map(tag).join('')}</div>
@@ -69,6 +72,7 @@ function mentorCard(m){
 }
 function teamCard(t,extra=''){
   return `<article class="mentor"><h3>${esc(t.name)}${t.number?' <span class="meta">#'+esc(t.number)+'</span>':''}</h3>
+  ${A.badges(t)?`<div class="hbs">${A.badges(t)}</div>`:''}
   <div class="meta"><b class="ice">${esc(t.program)}</b> · ${esc(t.school||'')} · ${esc(t.city||'')}</div>
   <div class="meta">${esc(t.exp||'')}${t.members?' · участников: '+esc(t.members):''}</div>
   ${t.help?.length?`<div class="meta">Нужна помощь:</div><div class="tags">${t.help.map(tag).join('')}</div>`:''}
@@ -80,7 +84,8 @@ function render(){
   for(const b of document.querySelectorAll('#tabs .tab'))b.setAttribute('aria-selected',b.dataset.t===tab);
   const v=$('#view');
   if(tab==='mentors'){
-    const list=D.mentors.filter(m=>match(m,['name','city','program'])&&(!F.prog||A.forOf(m).includes(F.prog))&&(!F.skill||(m.skills||[]).includes(F.skill)));
+    const sc=m=>(m.badges?.star?4:0)+(m.badges?.certified?2:0)+(m.badges?.ambassador?1:0);
+    const list=D.mentors.filter(m=>match(m,['name','city','program'])&&(!F.prog||A.forOf(m).includes(F.prog))&&(!F.skill||(m.skills||[]).includes(F.skill))).sort((a,b)=>sc(b)-sc(a));
     v.innerHTML=filters(true)+(list.length?`<div class="grid">${list.map(mentorCard).join('')}</div>`
       :D.mentors.length?empty('Ничего не найдено','Измените поиск или фильтры.'):empty('Менторов пока нет','Организаторы проверяют заявки менторов. Загляните сюда позже.'));
   }else if(tab==='teams'){
@@ -131,7 +136,7 @@ function drawThread(){
   if(!t){el.innerHTML='<div class="empty"><b>Загрузка…</b></div>';return}
   el.innerHTML=`<header class="thead"><button class="btn ghost sm back" data-back>←</button><div><b>${esc(t.other.name)}</b><span class="meta">${t.other.role==='mentor'?'Ментор':'Команда'}${t.other.program?' · '+esc(t.other.program):''}</span></div><div class="cl">${A.contacts(t.other)}</div></header>
   <div class="msgs" id="msgs">${msgs(t)}</div>
-  ${t.canWrite?`<form id="fChat" class="compose"><textarea name="text" rows="1" maxlength="2000" placeholder="Сообщение… (Enter — отправить)"></textarea><button class="btn" type="submit">Отправить</button></form>`:'<p class="meta" style="padding:12px">Писать в этот диалог сейчас нельзя.</p>'}`;
+  ${t.canWrite?`<form id="fChat" class="compose"><textarea name="text" rows="1" maxlength="2000" placeholder="Сообщение… (Enter — отправить)"></textarea><button class="btn" type="submit">Отправить</button></form><p class="meta cnote">Организаторы проекта могут просматривать переписку, чтобы общение оставалось безопасным.</p>`:'<p class="meta" style="padding:12px">Писать в этот диалог сейчас нельзя.</p>'}`;
   const m=$('#msgs');m.scrollTop=m.scrollHeight;
 }
 const msgs=t=>t.messages.length?t.messages.map(m=>`<div class="bub${m.mine?' mine':''}"><p>${esc(m.text).replace(/\n/g,'<br>')}</p><time>${esc(tm(m.at))}</time></div>`).join(''):'<p class="meta" style="text-align:center;margin:auto">Сообщений пока нет. Напишите первым!</p>';

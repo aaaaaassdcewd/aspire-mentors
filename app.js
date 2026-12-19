@@ -75,6 +75,9 @@ function renderContent(c){
   $('#aPoints').innerHTML=(c.about.points||[]).map((p,i)=>`<div class="point"><span class="pn">${String(i+1).padStart(2,'0')}</span><div><h3>${esc(p.t)}</h3><p>${esc(p.d)}</p></div></div>`).join('');
   $('#teamWrap').hidden=!(c.team||[]).length;
   $('#team').innerHTML=(c.team||[]).map(p=>`<div class="person"><div class="ava" aria-hidden="true">${esc(A.initials(p.name))}</div><div><b>${esc(p.name)}</b><span class="meta">${esc(p.role)}</span>${p.bio?`<p>${esc(p.bio)}</p>`:''}</div></div>`).join('');
+  const amb=window.__amb||[];
+  $('#ambWrap').hidden=!amb.length;
+  $('#amb').innerHTML=amb.map(p=>`<div class="person"><div class="ava" aria-hidden="true">${esc(A.initials(p.name))}</div><div><b>${esc(p.name)}</b><span class="meta">${esc(p.role==='mentor'?'Ментор':'Команда')}${p.program?' · '+esc(p.program):''}${p.city?' · '+esc(p.city):''}</span><div class="hbs" style="margin-top:8px">${A.badges(p)}</div></div></div>`).join('');
   $('#faqList').innerHTML=(c.faq||[]).map(f=>`<details><summary>${esc(f.q)}</summary>${A.paras(f.a)}</details>`).join('');
   $('#faq').hidden=!(c.faq||[]).length;
   const k=c.contacts||{},L=[];
@@ -88,7 +91,7 @@ function renderContent(c){
 }
 
 setRole('team');
-fetch('/api/content').then(r=>r.ok?r.json():null).then(d=>{if(!d)throw 0;renderContent(d.content);events=d.events||[];renderEvents()})
+fetch('/api/content').then(r=>r.ok?r.json():null).then(d=>{if(!d)throw 0;window.__amb=d.ambassadors||[];renderContent(d.content);events=d.events||[];renderEvents()})
   .catch(()=>{$('#eventsList').innerHTML='<div class="empty"><b>Не удалось загрузить</b>Обновите страницу.</div>'});
 A.api('/api/me').then(()=>{loggedIn=true;$('#navGuest').hidden=true;$('#navUser').hidden=false;renderEvents()}).catch(()=>{});
 fetch('/api/stats').then(r=>r.ok?r.json():null).then(d=>{if(!d)return;$('#sMentors').textContent=d.mentors;$('#sFll').textContent=d.fll;$('#sFtc').textContent=d.ftc}).catch(()=>{});
