@@ -5,6 +5,14 @@ import {
 } from './_store.js';
 
 const takenBy = (users, mentorId) => users.filter(u => u.role === 'team' && u.request?.mentorId === mentorId && u.request.status === 'accepted').length;
+const idOk = s => /^[a-f0-9]{24}$/.test(String(s || ''));
+const pendingOffers = t => (t.offers || []).filter(o => o.status === 'pending');
+const ERR = {
+  team: 'Команда не найдена.', mentor: 'Ментор не найден.', slots: 'Все места заняты. Увеличьте число команд в профиле.',
+  hasMentor: 'У этой команды уже есть ментор.', program: 'Программа команды не совпадает с вашими программами.',
+  approved: 'Предлагать менторство можно после одобрения профиля организаторами.', offer: 'Предложение не найдено.',
+  mentorFull: 'У этого ментора больше нет свободных мест.',
+};
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -18,24 +26,35 @@ export default async function handler(req, res) {
         if (f) { f.lastSeen = new Date().toISOString(); await writeJSON(userPath(me.id), f, { allowOverwrite: true }).catch(() => {}); }
       }
       const [users, events] = await Promise.all([allUsers(), allEvents()]);
+      const byId = Object.fromEntries(users.map(u => [u.id, u]));
       const mentors = users.filter(u => u.role === 'mentor' && u.approved === true);
       const teams = users.filter(u => u.role === 'team');
       const out = {
-        me: { ...ownView(me), imp: undefined },
+        me: { ...ownView(me), imp: undefined, offers: undefined },
         impersonated: me.imp,
         mentors: mentors.filter(m => m.id !== me.id).map(m => publicMentor(m, takenBy(users, m.id))),
-        teams: teams.filter(t => t.id !== me.id).map(publicTeam),
+        teams: teams.filter(t => t.id !== me.id).map(t => ({
+          ...publicTeam(t),
+          offered: me.role === 'mentor' && pendingOffers(t).some(o => o.mentorId === me.id),
+          requestedMe: me.role === 'mentor' && t.request?.mentorId === me.id && t.request.status === 'pending',
+        })),
         events: events.filter(isUpcoming).map(e => publicEvent(e, me.id)),
       };
-      if (me.role === 'team' && me.request?.mentorId) {
-        const m = users.find(u => u.id === me.request.mentorId);
-        out.myMentor = m ? publicMentor(m, takenBy(users, m.id)) : null;
+      if (me.role === 'team') {
+        if (me.request?.mentorId) {
+          const m = byId[me.request.mentorId];
+          out.myMentor = m ? publicMentor(m, takenBy(users, m.id)) : null;
+        }
+        out.offers = pendingOffers(me).map(o => byId[o.mentorId]).filter(m => m && m.approved === true)
+          .map(m => ({ ...publicMentor(m, takenBy(users, m.id)), at: pendingOffers(me).find(o => o.mentorId === m.id)?.at }));
       }
       if (me.role === 'mentor') {
         out.me.taken = takenBy(users, me.id);
         out.requests = teams.filter(t => t.request?.mentorId === me.id && t.request.status !== 'cancelled').map(t => ({
-          ...publicTeam(t), coach: t.coach, phone: t.phone, telegram: t.telegram, note: t.note, status: t.request.status, at: t.request.at,
+          ...publicTeam(t), coach: t.coach, phone: t.phone, telegram: t.telegram, note: t.note, status: t.request.status, at: t.request.answeredAt || t.request.at,
         }));
+        out.myOffers = teams.filter(t => pendingOffers(t).some(o => o.mentorId === me.id))
+          .map(t => ({ ...publicTeam(t), at: pendingOffers(t).find(o => o.mentorId === me.id)?.at }));
       }
       return res.status(200).json(out);
     }
@@ -45,7 +64,8 @@ export default async function handler(req, res) {
     const path = userPath(me.id);
     const fresh = await readData(path);
     if (!fresh) return res.status(401).json({ error: 'auth' });
-    const save = async data => { data.updatedAt = new Date().toISOString(); await writeJSON(path, data, { allowOverwrite: true }); };
+    const now = () => new Date().toISOString();
+    const save = async data => { data.updatedAt = now(); await writeJSON(path, data, { allowOverwrite: true }); };
 
     if (body.action === 'update') {
       const profile = pickProfile(fresh.role, body);
@@ -63,18 +83,99 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
 
+    /* ---- team side ---- */
     if (body.action === 'request' && fresh.role === 'team') {
       const mid = String(body.mentorId || '');
-      if (!/^[a-f0-9]{24}$/.test(mid)) return res.status(400).json({ error: 'Ментор не найден.' });
+      if (!idOk(mid)) return res.status(400).json({ error: ERR.mentor });
       const m = await readData(userPath(mid));
-      if (!m || m.role !== 'mentor' || m.approved !== true) return res.status(404).json({ error: 'Ментор не найден.' });
+      if (!m || m.role !== 'mentor' || m.approved !== true) return res.status(404).json({ error: ERR.mentor });
       if (!forOf(m).includes(fresh.program || 'FLL Challenge')) return res.status(400).json({ error: 'Этот ментор не берёт команды вашей программы.' });
       if (fresh.request?.status === 'accepted') return res.status(400).json({ error: 'У вас уже есть ментор. Сначала откажитесь от текущего.' });
-      fresh.request = { mentorId: mid, status: 'pending', at: new Date().toISOString() };
+      const offered = pendingOffers(fresh).some(o => o.mentorId === mid);
+      if (offered) {
+        const users = await allUsers();
+        if (takenBy(users, mid) >= (parseInt(m.slots, 10) || 2)) return res.status(400).json({ error: ERR.mentorFull });
+        fresh.request = { mentorId: mid, status: 'accepted', at: now(), answeredAt: now(), via: 'offer' };
+        fresh.offers = [];
+        await save(fresh);
+        return res.status(200).json({ ok: true, accepted: true });
+      }
+      fresh.request = { mentorId: mid, status: 'pending', at: now() };
       await save(fresh);
       return res.status(200).json({ ok: true });
     }
 
+    if (body.action === 'cancel' && fresh.role === 'team') {
+      delete fresh.request;
+      await save(fresh);
+      return res.status(200).json({ ok: true });
+    }
+
+    if ((body.action === 'acceptOffer' || body.action === 'declineOffer') && fresh.role === 'team') {
+      const mid = String(body.mentorId || '');
+      const off = pendingOffers(fresh).find(o => o.mentorId === mid);
+      if (!off) return res.status(404).json({ error: ERR.offer });
+      if (body.action === 'declineOffer') {
+        off.status = 'declined'; off.answeredAt = now();
+        await save(fresh);
+        return res.status(200).json({ ok: true });
+      }
+      if (fresh.request?.status === 'accepted') return res.status(400).json({ error: 'У вас уже есть ментор. Сначала откажитесь от текущего.' });
+      const m = await readData(userPath(mid));
+      if (!m || m.role !== 'mentor' || m.approved !== true) return res.status(404).json({ error: ERR.mentor });
+      const users = await allUsers();
+      if (takenBy(users, mid) >= (parseInt(m.slots, 10) || 2)) return res.status(400).json({ error: ERR.mentorFull });
+      fresh.request = { mentorId: mid, status: 'accepted', at: off.at || now(), answeredAt: now(), via: 'offer' };
+      fresh.offers = [];
+      await save(fresh);
+      return res.status(200).json({ ok: true });
+    }
+
+    /* ---- mentor side ---- */
+    if ((body.action === 'offer' || body.action === 'withdrawOffer') && fresh.role === 'mentor') {
+      const tid = String(body.teamId || '');
+      if (!idOk(tid)) return res.status(400).json({ error: ERR.team });
+      const tpath = userPath(tid);
+      const t = await readData(tpath);
+      if (!t || t.role !== 'team') return res.status(404).json({ error: ERR.team });
+      t.offers = (t.offers || []).filter(o => !(o.mentorId === me.id && o.status === 'pending'));
+      if (body.action === 'offer') {
+        if (fresh.approved !== true) return res.status(403).json({ error: ERR.approved });
+        if (t.request?.status === 'accepted') return res.status(400).json({ error: ERR.hasMentor });
+        if (!forOf(fresh).includes(t.program || 'FLL Challenge')) return res.status(400).json({ error: ERR.program });
+        const users = await allUsers();
+        if (takenBy(users, me.id) >= (parseInt(fresh.slots, 10) || 2)) return res.status(400).json({ error: ERR.slots });
+        // the team already asked this mentor: offering = accepting
+        if (t.request?.mentorId === me.id && t.request.status === 'pending') {
+          t.request.status = 'accepted'; t.request.answeredAt = now(); t.offers = [];
+        } else {
+          t.offers.push({ mentorId: me.id, status: 'pending', at: now() });
+        }
+      }
+      t.updatedAt = now();
+      await writeJSON(tpath, t, { allowOverwrite: true });
+      return res.status(200).json({ ok: true });
+    }
+
+    if (body.action === 'respond' && fresh.role === 'mentor') {
+      const tid = String(body.teamId || '');
+      if (!idOk(tid)) return res.status(400).json({ error: ERR.team });
+      const tpath = userPath(tid);
+      const t = await readData(tpath);
+      if (!t || t.request?.mentorId !== me.id) return res.status(404).json({ error: 'Запрос не найден.' });
+      if (body.accept) {
+        const users = await allUsers();
+        if (takenBy(users, me.id) >= (parseInt(fresh.slots, 10) || 2)) return res.status(400).json({ error: ERR.slots });
+        t.offers = [];
+      }
+      t.request.status = body.accept ? 'accepted' : 'declined';
+      t.request.answeredAt = now();
+      t.updatedAt = t.request.answeredAt;
+      await writeJSON(tpath, t, { allowOverwrite: true });
+      return res.status(200).json({ ok: true });
+    }
+
+    /* ---- events ---- */
     if (body.action === 'rsvp') {
       const id = String(body.eventId || '');
       if (!/^[a-f0-9]{10}$/.test(id)) return res.status(400).json({ error: 'Мероприятие не найдено.' });
@@ -86,34 +187,11 @@ export default async function handler(req, res) {
         if (body.going) {
           if (!isUpcoming(e)) return res.status(400).json({ error: 'Запись на это мероприятие закрыта.' });
           if (e.capacity && e.signups.length >= e.capacity) return res.status(400).json({ error: 'Мест больше нет.' });
-          e.signups.push({ uid: me.id, name: fresh.name, role: fresh.role, email: fresh.email, phone: fresh.phone || fresh.contact || '', at: new Date().toISOString() });
+          e.signups.push({ uid: me.id, name: fresh.name, role: fresh.role, email: fresh.email, phone: fresh.phone || fresh.contact || '', at: now() });
         }
         try { await writeJSON(ep, e, cur.etag ? { ifMatch: cur.etag } : { allowOverwrite: true }); return res.status(200).json({ ok: true }); }
         catch (err) { if (i === 3) throw err; await new Promise(r => setTimeout(r, 100 + Math.random() * 200)); }
       }
-    }
-
-    if (body.action === 'cancel' && fresh.role === 'team') {
-      delete fresh.request;
-      await save(fresh);
-      return res.status(200).json({ ok: true });
-    }
-
-    if (body.action === 'respond' && fresh.role === 'mentor') {
-      const tid = String(body.teamId || '');
-      if (!/^[a-f0-9]{24}$/.test(tid)) return res.status(400).json({ error: 'Команда не найдена.' });
-      const tpath = userPath(tid);
-      const t = await readData(tpath);
-      if (!t || t.request?.mentorId !== me.id) return res.status(404).json({ error: 'Запрос не найден.' });
-      if (body.accept) {
-        const users = await allUsers();
-        if (takenBy(users, me.id) >= (parseInt(fresh.slots, 10) || 2)) return res.status(400).json({ error: 'Все места заняты. Увеличьте число команд в профиле.' });
-      }
-      t.request.status = body.accept ? 'accepted' : 'declined';
-      t.request.answeredAt = new Date().toISOString();
-      t.updatedAt = t.request.answeredAt;
-      await writeJSON(tpath, t, { allowOverwrite: true });
-      return res.status(200).json({ ok: true });
     }
 
     return res.status(400).json({ error: 'action' });

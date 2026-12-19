@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Контакты — Aspire</title>
+<meta name="description" content="Aspire — менторы для команд FLL и FTC школ «Келешек мектебі»: наставничество, мастер-классы, сообщество робототехников.">
+<meta property="og:title" content="Контакты — Aspire">
+<meta property="og:image" content="/logo.webp">
+<link rel="icon" type="image/png" href="/favicon.png">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body data-page="contacts">
+<a class="skip" href="#main">К содержанию</a>
+<nav class="topnav"><div class="wrap">
+<a class="brand" href="/" aria-label="Aspire — на главную"><img class="wordmark" src="/logo.webp" alt="Aspire" width="61" height="42"></a>
+<button class="burger" id="burger" aria-label="Меню" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+<div class="links" id="menu">
+<a href="/about">Кто мы</a><a href="/how">Как это работает</a><a href="/events">Мероприятия</a><a href="/faq">Вопросы</a><a href="/contacts" aria-current="page">Контакты</a>
+<span class="navcta" id="navGuest"><a class="btn ghost sm" href="/login">Войти</a><a class="btn sm" href="/register">Регистрация</a></span>
+<span class="navcta" id="navUser" hidden><a class="btn sm" href="/app">Мой кабинет</a></span>
+</div>
+</div></nav>
+<main id="main">
+<section class="band pagehead"><div class="wrap"><h1>Контакты</h1><p>Есть вопрос, хотите провести мастер-класс или стать партнёром проекта? Напишите нам.</p></div></section>
+<section class="band"><div class="wrap reg">
+<aside><div class="clinks" id="cLinks"></div></aside>
+<form id="fMsg" class="panel" novalidate>
+<p hidden><input name="bot-field" tabindex="-1" autocomplete="off"></p>
+<div class="fgrid">
+<label>Имя <span class="req">*</span><input name="name" maxlength="80" autocomplete="name"></label>
+<label>Телефон, email или Telegram <span class="req">*</span><input name="contact" maxlength="120"></label>
+<label class="full">Тема<select name="topic"><option>Вопрос</option><option>Хочу стать партнёром или спонсором</option><option>Хочу провести мастер-класс</option><option>Восстановить пароль</option><option>Другое</option></select></label>
+<label class="full">Сообщение <span class="req">*</span><textarea name="text" maxlength="2000" rows="5"></textarea></label>
+</div>
+<div class="msg" id="mMsg"></div>
+<button class="btn" type="submit">Отправить</button>
+</form>
+</div></section>
+</main>
+<footer><div class="wrap">
+<a class="brand" href="/" aria-label="Aspire"><img class="wordmark" src="/logo.webp" alt="Aspire" width="53" height="36" style="height:36px"></a>
+<div class="flinks"><a href="/about">Кто мы</a><a href="/how">Как это работает</a><a href="/events">Мероприятия</a><a href="/faq">Вопросы</a><a href="/contacts">Контакты</a><a href="/app">Кабинет</a></div>
+<span>Проект для школ «Келешек мектебі» · FIRST LEGO League Challenge и FIRST Tech Challenge</span>
+</div></footer>
+<script src="/fields.js"></script>
+<script src="/app.js" defer></script>
+<script src="/i18n.js" defer></script>
+</body>
+</html>

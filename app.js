@@ -1,55 +1,71 @@
+/* Public pages: shared nav + per-page logic (body[data-page]) */
 {
 const A=window.Aspire,$=s=>document.querySelector(s),esc=A.esc;
-let loggedIn=false,events=[];
+const PAGE=document.body.dataset.page||'';
+const flag={get(){try{return localStorage.getItem('aspire-in')==='1'}catch(e){return false}},set(v){try{v?localStorage.setItem('aspire-in','1'):localStorage.removeItem('aspire-in')}catch(e){}}};
 
-try{if(!sessionStorage.getItem('aspire-v')){sessionStorage.setItem('aspire-v','1');fetch('/api/visit',{method:'POST',keepalive:true}).catch(()=>{})}}catch(e){fetch('/api/visit',{method:'POST'}).catch(()=>{})}
+/* visit counter: once per browser session */
+try{if(!sessionStorage.getItem('aspire-v')){sessionStorage.setItem('aspire-v','1');fetch('/api/visit',{method:'POST',keepalive:true}).catch(()=>{})}}catch(e){}
 
-/* mobile menu */
+/* nav */
 const burger=$('#burger'),menu=$('#menu');
-burger.addEventListener('click',()=>{const o=menu.classList.toggle('open');burger.setAttribute('aria-expanded',o)});
-menu.addEventListener('click',e=>{if(e.target.closest('a')){menu.classList.remove('open');burger.setAttribute('aria-expanded','false')}});
-
-/* register / login */
-let role='team';
-function setRole(r){
-  role=r;
-  for(const i of document.querySelectorAll('[name=role]'))i.checked=i.value===r;
-  const keep=$('#profileFields').firstChild?A.collect($('#fReg'),role==='team'?'mentor':'team'):{};
-  $('#profileFields').innerHTML=A.fields(r,{name:keep.name,city:keep.city,number:keep.number});
-  $('#regBtn').textContent=r==='team'?'Создать аккаунт команды':'Создать аккаунт ментора';
+if(burger){
+  burger.addEventListener('click',()=>{const o=menu.classList.toggle('open');burger.setAttribute('aria-expanded',o);document.body.classList.toggle('menu-open',o)});
+  menu.addEventListener('click',e=>{if(e.target.closest('a')){menu.classList.remove('open');burger.setAttribute('aria-expanded','false');document.body.classList.remove('menu-open')}});
 }
-function setMode(m){
-  for(const b of document.querySelectorAll('#join .tabs .tab'))b.setAttribute('aria-selected',b.dataset.mode===m);
-  $('#fReg').hidden=m!=='register';$('#fLogin').hidden=m!=='login';
-  $('#joinTitle').textContent=m==='login'?'Вход':'Регистрация';
-}
-for(const b of document.querySelectorAll('[data-mode]'))b.addEventListener('click',()=>{setMode(b.dataset.mode);if(b.dataset.role)setRole(b.dataset.role)});
-for(const i of document.querySelectorAll('[name=role]'))i.addEventListener('change',()=>setRole(i.value));
-if(location.hash==='#login'){setMode('login');setTimeout(()=>$('#join').scrollIntoView(),50)}
+function setNav(inside){const g=$('#navGuest'),u=$('#navUser');if(g)g.hidden=inside;if(u)u.hidden=!inside}
+setNav(flag.get());
+// confirm the session quietly (cheap endpoint: returns 401 fast when logged out)
+const sessionCheck=!flag.get()?Promise.resolve(false):fetch('/api/me',{credentials:'same-origin'}).then(r=>{const ok=r.ok;flag.set(ok);setNav(ok);return ok}).catch(()=>flag.get());
 
-$('#fReg').addEventListener('submit',async e=>{
-  e.preventDefault();const f=e.target,box=$('#mReg');
-  const email=f.querySelector('[name=email]').value.trim(),pw=f.querySelector('[name=password]').value;
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){A.msg(box,'Проверьте email.',false);f.querySelector('[name=email]').focus();return}
-  if(pw.length<8){A.msg(box,'Пароль должен быть не короче 8 символов.',false);f.querySelector('[name=password]').focus();return}
-  const miss=A.missing(f,role);if(miss){A.msg(box,'Заполните поле: '+miss,false);return}
-  const btn=$('#regBtn');btn.disabled=true;
-  try{await A.api('/api/auth',{action:'register',role,email,password:pw,'bot-field':f.querySelector('[name=bot-field]').value,...A.collect(f,role)});location.href='/app'}
-  catch(err){A.msg(box,err.message,false);if(err.status===409)setTimeout(()=>{setMode('login');$('#fLogin [name=email]').value=email},1200)}
-  btn.disabled=false;
-});
-$('#fLogin').addEventListener('submit',async e=>{
-  e.preventDefault();const f=e.target,box=$('#mLogin');
-  const em=f.querySelector('[name=email]').value.trim(),pw=f.querySelector('[name=password]').value;
-  if(!em||!pw){A.msg(box,'Введите email и пароль.',false);return}
-  const btn=f.querySelector('[type=submit]');btn.disabled=true;
-  try{await A.api('/api/auth',{action:'login',email:em,password:pw});location.href='/app'}
-  catch(err){A.msg(box,err.message,false)}
-  btn.disabled=false;
-});
+/* content (about, faq, contacts, ambassadors, events) */
+let contentP=null;
+const content=()=>contentP||(contentP=fetch('/api/content').then(r=>r.ok?r.json():Promise.reject()).catch(()=>null));
+
+function renderEvents(list,loggedIn){
+  const el=$('#eventsList');if(!el)return;
+  const lim=parseInt(el.dataset.limit||'0',10);
+  const evs=lim?list.slice(0,lim):list;
+  if(!evs.length){el.innerHTML='<div class="empty"><b>Скоро анонсируем</b>Ближайшие мастер-классы появятся здесь. Зарегистрируйтесь, чтобы записываться в один клик.</div>';return}
+  el.innerHTML=evs.map(ev=>{
+    const full=ev.capacity&&ev.count>=ev.capacity;
+    const act=loggedIn?`<a class="btn sm" href="/app#events">${full?'Подробнее':'Записаться в кабинете'}</a>`:`<a class="btn sm" href="/register">Зарегистрироваться и записаться</a>`;
+    return A.eventCard(ev,act)}).join('');
+}
+const person=p=>`<div class="person"><div class="ava" aria-hidden="true">${esc(A.initials(p.name))}</div><div><b>${esc(p.name)}</b><span class="meta">${esc(p.role==='mentor'?'Ментор':p.role==='team'?'Команда':p.role||'')}${p.program?' · '+esc(p.program):''}${p.city?' · '+esc(p.city):''}</span>${p.badges?`<div class="hbs" style="margin-top:8px">${A.badges(p)}</div>`:''}${p.bio?`<p>${esc(p.bio)}</p>`:''}</div></div>`;
+
+async function loadContent(){
+  const d=await content();
+  if(!d){const el=$('#eventsList');if(el)el.innerHTML='<div class="empty"><b>Не удалось загрузить</b>Обновите страницу.</div>';return}
+  const c=d.content||{};
+  if($('#eventsList'))sessionCheck.then(ok=>renderEvents(d.events||[],ok));
+  const amb=d.ambassadors||[];
+  if($('#ambWrap')){$('#ambWrap').hidden=!amb.length;$('#amb').innerHTML=amb.map(person).join('')}
+  if($('#aLead')){
+    $('#aLead').textContent=c.about?.lead||'';
+    $('#aText').innerHTML=A.paras(c.about?.text);
+    $('#aPoints').innerHTML=(c.about?.points||[]).map((p,i)=>`<div class="point"><span class="pn">${String(i+1).padStart(2,'0')}</span><div><h3>${esc(p.t)}</h3><p>${esc(p.d)}</p></div></div>`).join('');
+    $('#teamWrap').hidden=!(c.team||[]).length;
+    $('#team').innerHTML=(c.team||[]).map(p=>person({...p})).join('');
+  }
+  if($('#faqList'))$('#faqList').innerHTML=(c.faq||[]).map(f=>`<details><summary>${esc(f.q)}</summary>${A.paras(f.a)}</details>`).join('')||'<div class="empty"><b>Пока пусто</b></div>';
+  if($('#cLinks')){
+    const k=c.contacts||{},L=[];
+    const url=(v,base)=>/^https:\/\//.test(v)?v:base+v.replace(/^@/,'');
+    if(k.instagram)L.push(['Instagram',url(k.instagram,'https://instagram.com/'),k.instagram]);
+    if(k.telegram)L.push(['Telegram',url(k.telegram,'https://t.me/'),k.telegram]);
+    if(k.email)L.push(['Email','mailto:'+k.email,k.email]);
+    if(k.phone)L.push(['Телефон','tel:'+k.phone.replace(/[^\d+]/g,''),k.phone]);
+    if(k.city)L.push(['Город',null,k.city]);
+    $('#cLinks').innerHTML=L.map(([t,h,v])=>`<div class="clink"><span class="meta">${t}</span>${h?`<a href="${esc(h)}" target="_blank" rel="noopener">${esc(v)}</a>`:`<b>${esc(v)}</b>`}</div>`).join('');
+  }
+}
+if($('#eventsList')||$('#ambWrap')||$('#aLead')||$('#faqList')||$('#cLinks'))loadContent();
+
+if($('#sMentors'))fetch('/api/stats').then(r=>r.ok?r.json():null).then(d=>{if(!d)return;$('#sMentors').textContent=d.mentors;$('#sFll').textContent=d.fll;$('#sFtc').textContent=d.ftc}).catch(()=>{});
 
 /* contact form */
-$('#fMsg').addEventListener('submit',async e=>{
+$('#fMsg')?.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target,box=$('#mMsg');
   const v=n=>f.querySelector(`[name="${n}"]`).value.trim();
   if(!v('name')||!v('contact')||v('text').length<3){A.msg(box,'Заполните имя, контакт и сообщение.',false);return}
@@ -59,40 +75,40 @@ $('#fMsg').addEventListener('submit',async e=>{
   btn.disabled=false;
 });
 
-/* content */
-function renderEvents(){
-  const el=$('#eventsList');
-  if(!events.length){el.innerHTML='<div class="empty"><b>Скоро анонсируем</b>Ближайшие мастер-классы появятся здесь. Зарегистрируйтесь, чтобы записываться в один клик.</div>';return}
-  el.innerHTML=events.map(ev=>{
-    const full=ev.capacity&&ev.count>=ev.capacity;
-    const act=loggedIn?`<a class="btn sm" href="/app#events">${full?'Подробнее':'Записаться в кабинете'}</a>`:`<a class="btn sm" href="#join" data-mode="register">Зарегистрироваться и записаться</a>`;
-    return A.eventCard(ev,act)}).join('');
-  for(const b of el.querySelectorAll('[data-mode]'))b.addEventListener('click',()=>setMode(b.dataset.mode));
-}
-function renderContent(c){
-  $('#aLead').textContent=c.about.lead||'';
-  $('#aText').innerHTML=A.paras(c.about.text);
-  $('#aPoints').innerHTML=(c.about.points||[]).map((p,i)=>`<div class="point"><span class="pn">${String(i+1).padStart(2,'0')}</span><div><h3>${esc(p.t)}</h3><p>${esc(p.d)}</p></div></div>`).join('');
-  $('#teamWrap').hidden=!(c.team||[]).length;
-  $('#team').innerHTML=(c.team||[]).map(p=>`<div class="person"><div class="ava" aria-hidden="true">${esc(A.initials(p.name))}</div><div><b>${esc(p.name)}</b><span class="meta">${esc(p.role)}</span>${p.bio?`<p>${esc(p.bio)}</p>`:''}</div></div>`).join('');
-  const amb=window.__amb||[];
-  $('#ambWrap').hidden=!amb.length;
-  $('#amb').innerHTML=amb.map(p=>`<div class="person"><div class="ava" aria-hidden="true">${esc(A.initials(p.name))}</div><div><b>${esc(p.name)}</b><span class="meta">${esc(p.role==='mentor'?'Ментор':'Команда')}${p.program?' · '+esc(p.program):''}${p.city?' · '+esc(p.city):''}</span><div class="hbs" style="margin-top:8px">${A.badges(p)}</div></div></div>`).join('');
-  $('#faqList').innerHTML=(c.faq||[]).map(f=>`<details><summary>${esc(f.q)}</summary>${A.paras(f.a)}</details>`).join('');
-  $('#faq').hidden=!(c.faq||[]).length;
-  const k=c.contacts||{},L=[];
-  const url=(v,base)=>/^https:\/\//.test(v)?v:base+v.replace(/^@/,'');
-  if(k.instagram)L.push(['Instagram',url(k.instagram,'https://instagram.com/'),k.instagram]);
-  if(k.telegram)L.push(['Telegram',url(k.telegram,'https://t.me/'),k.telegram]);
-  if(k.email)L.push(['Email',null,k.email]);
-  if(k.phone)L.push(['Телефон',null,k.phone]);
-  if(k.city)L.push(['Город',null,k.city]);
-  $('#cLinks').innerHTML=L.map(([t,h,v])=>`<div class="clink"><span class="meta">${t}</span>${h?`<a href="${esc(h)}" target="_blank" rel="noopener">${esc(v)}</a>`:`<b>${esc(v)}</b>`}</div>`).join('');
-}
+/* login / register: go straight to the dashboard */
+if(PAGE==='login'||PAGE==='register')sessionCheck.then(ok=>{if(ok)location.replace('/app')});
 
-setRole('team');
-fetch('/api/content').then(r=>r.ok?r.json():null).then(d=>{if(!d)throw 0;window.__amb=d.ambassadors||[];renderContent(d.content);events=d.events||[];renderEvents()})
-  .catch(()=>{$('#eventsList').innerHTML='<div class="empty"><b>Не удалось загрузить</b>Обновите страницу.</div>'});
-A.api('/api/me').then(()=>{loggedIn=true;$('#navGuest').hidden=true;$('#navUser').hidden=false;renderEvents()}).catch(()=>{});
-fetch('/api/stats').then(r=>r.ok?r.json():null).then(d=>{if(!d)return;$('#sMentors').textContent=d.mentors;$('#sFll').textContent=d.fll;$('#sFtc').textContent=d.ftc}).catch(()=>{});
+$('#fLogin')?.addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target,box=$('#mLogin');
+  const em=f.querySelector('[name=email]').value.trim(),pw=f.querySelector('[name=password]').value;
+  if(!em||!pw){A.msg(box,'Введите email и пароль.',false);return}
+  const btn=f.querySelector('[type=submit]');btn.disabled=true;
+  try{await A.api('/api/auth',{action:'login',email:em,password:pw});flag.set(true);location.href='/app'}
+  catch(err){A.msg(box,err.message,false);btn.disabled=false}
+});
+
+if($('#fReg')){
+  const NOTE={team:'Команды — школы «Келешек мектебі» с командами FLL Challenge или FTC.',mentor:'Менторы — опытные команды FLL / FTC и наставники. Профиль появится в кабинетах команд после проверки организаторами.'};
+  let role=new URLSearchParams(location.search).get('role')==='mentor'?'mentor':'team';
+  const setRole=r=>{
+    const keep=$('#profileFields').firstChild?A.collect($('#fReg'),role):{};
+    role=r;
+    for(const i of document.querySelectorAll('[name=role]'))i.checked=i.value===r;
+    $('#profileFields').innerHTML=A.fields(r,{name:keep.name,city:keep.city,number:keep.number,phone:keep.phone,telegram:keep.telegram});
+    $('#regBtn').textContent=r==='team'?'Создать аккаунт команды':'Создать аккаунт ментора';
+    $('#roleNote').textContent=NOTE[r];
+  };
+  for(const i of document.querySelectorAll('[name=role]'))i.addEventListener('change',()=>setRole(i.value));
+  setRole(role);
+  $('#fReg').addEventListener('submit',async e=>{
+    e.preventDefault();const f=e.target,box=$('#mReg');
+    const email=f.querySelector('[name=email]').value.trim(),pw=f.querySelector('[name=password]').value;
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){A.msg(box,'Проверьте email.',false);f.querySelector('[name=email]').focus();return}
+    if(pw.length<8){A.msg(box,'Пароль должен быть не короче 8 символов.',false);f.querySelector('[name=password]').focus();return}
+    const miss=A.missing(f,role);if(miss){A.msg(box,'Заполните поле: '+miss,false);return}
+    const btn=$('#regBtn');btn.disabled=true;
+    try{await A.api('/api/auth',{action:'register',role,email,password:pw,'bot-field':f.querySelector('[name=bot-field]').value,...A.collect(f,role)});flag.set(true);location.href='/app?welcome=1'}
+    catch(err){A.msg(box,err.message,false);btn.disabled=false;if(err.status===409)setTimeout(()=>{location.href='/login'},1500)}
+  });
+}
 }

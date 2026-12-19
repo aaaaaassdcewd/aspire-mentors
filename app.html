@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" href="/favicon.png">
 <meta name="theme-color" content="#000000">
@@ -11,25 +11,26 @@
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head>
-<body>
-<nav><div class="wrap">
+<body class="appbody">
+<nav class="topnav"><div class="wrap">
 <a class="brand" href="/" aria-label="Aspire — на главную"><img class="wordmark" src="/logo.webp" alt="Aspire" width="61" height="42"></a>
-<div class="links"><a href="/#events">Мероприятия</a><a href="/#contacts">Помощь</a><span id="who" class="meta"></span></div>
+<div class="links"><span id="who" class="meta who"></span></div>
 <button class="btn ghost sm" id="logout">Выйти</button>
 </div></nav>
 
-<main class="band" id="dash"><div class="wrap">
+<div class="shell">
+<aside class="side" id="side" aria-label="Разделы кабинета"></aside>
+<main class="dmain" id="dash">
 <div id="loading" class="empty"><b>Загрузка кабинета…</b>Получаем профиль, менторов и команды.</div>
 <div id="app" hidden>
-<header class="dhead">
-<div><h1 id="hello"></h1><p class="meta" id="sub"></p></div>
-<div id="status" class="status"></div>
-</header>
-<div class="dtabs" role="tablist" id="tabs"></div>
-<div class="msg" id="gMsg"></div>
+<div class="msg" id="gMsg" role="status"></div>
 <section id="view"></section>
 </div>
-</div></main>
+</main>
+</div>
+<nav class="bottombar" id="bottombar" aria-label="Разделы кабинета"></nav>
+<div class="sheet" id="sheet" hidden><div class="sheet-bg" data-close></div><div class="sheet-card" role="dialog" aria-modal="true" id="sheetCard"></div></div>
+
 <script src="/fields.js"></script>
 <script src="/dash.js" defer></script>
 <script src="/imp.js" defer></script>

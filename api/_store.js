@@ -131,11 +131,11 @@ export const bdg = u => ({ certified: !!u?.badges?.certified, ambassador: !!u?.b
 export const publicMentor = (m, taken) => ({
   id: m.id, name: m.name, program: m.program, mentor_for: forOf(m), number: m.number, city: m.city,
   format: m.format, slots: m.slots || '2', taken, skills: m.skills || [], awards: m.awards, contact: m.contact,
-  phone: m.phone, telegram: m.telegram, badges: bdg(m),
+  phone: m.phone, telegram: m.telegram, badges: bdg(m), createdAt: m.createdAt,
 });
 export const publicTeam = t => ({
   id: t.id, name: t.name, program: t.program || 'FLL Challenge', number: t.number, school: t.school,
-  city: t.city, members: t.members, exp: t.exp, help: t.help || [], hasMentor: t.request?.status === 'accepted', badges: bdg(t),
+  city: t.city, members: t.members, exp: t.exp, help: t.help || [], hasMentor: t.request?.status === 'accepted', badges: bdg(t), createdAt: t.createdAt,
 });
 export const ownView = u => { const { passHash, path, ...rest } = u; return rest; };
 
