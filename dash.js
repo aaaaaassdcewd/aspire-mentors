@@ -7,6 +7,8 @@ const FT={q:'',prog:'',help:[],city:'',exp:'',noMentor:false,sort:'match'};
 let filtersReady=false;
 
 const isTeam=()=>D.me.role==='team';
+const isAdminRole=()=>D.me.role==='admin';
+const canAdmin=()=>isAdminRole()||D.me.admin===true;
 const myProg=()=>D.me.program||'FLL Challenge';
 const free=m=>Math.max(0,(parseInt(m.slots,10)||2)-(m.taken||0));
 const tag=(s,hit)=>`<span class="tag${hit?' hit':''}">${esc(s)}</span>`;
@@ -21,14 +23,16 @@ const IC={
   chat:'<path d="M4 5h16v11H8l-4 4z"/>',
   events:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  admin:'<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   filter:'<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
 };
 const icon=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 
 function tabs(){
+  if(isAdminRole())return [['admin','Админ-панель','Админка']];
   const pend=(D.requests||[]).filter(r=>r.status==='pending').length,offers=(D.offers||[]).length;
-  return [
+  const list=[
     ['overview','Главная','Главная'],
     ['find',isTeam()?'Найти ментора':'Найти команду','Поиск'],
     ['requests','Запросы','Запросы',isTeam()?offers:pend],
@@ -36,23 +40,25 @@ function tabs(){
     ['events','Мероприятия','Мероприятия',(D.events||[]).length?'':0],
     ['profile','Мой профиль','Профиль'],
   ];
+  if(canAdmin())list.push(['admin','Админ-панель','Админка']);
+  return list;
 }
 const dot=(c,id)=>c==='chat'?`<span class="dot" data-unread hidden></span>`:c?`<span class="dot">${c}</span>`:'';
 
 function drawNav(){
-  $('#side').innerHTML=`<div class="side-me"><span class="ava sm" aria-hidden="true">${esc(A.initials(D.me.name))}</span><div><b>${esc(D.me.name)}</b><span class="meta">${isTeam()?'Команда':'Ментор'}</span></div></div>`+
+  $('#side').innerHTML=`<div class="side-me"><span class="ava sm" aria-hidden="true">${esc(A.initials(D.me.name))}</span><div><b>${esc(D.me.name)}</b><span class="meta">${isAdminRole()?'Организатор сайта':isTeam()?'Команда':'Ментор'}${D.me.admin?' · админ':''}</span></div></div>`+
     tabs().map(([k,l,,c])=>`<button class="snav" data-t="${k}" aria-current="${k===tab}">${icon(k)}<span>${esc(l)}</span>${dot(c)}</button>`).join('')+
     `<a class="snav" href="/">${icon('overview')}<span>На сайт Aspire</span></a>`;
-  const bb=tabs().filter(t=>['overview','find','requests','chat'].includes(t[0]));
+  const bb=tabs().filter(t=>['overview','find','requests','chat'].includes(t[0])||(isAdminRole()&&t[0]==='admin'));
   $('#bottombar').innerHTML=bb.map(([k,,s,c])=>`<button data-t="${k}" aria-current="${k===tab}">${icon(k)}<span>${esc(s)}</span>${dot(c)}</button>`).join('')+
-    `<button data-more aria-current="${['events','profile'].includes(tab)}">${icon('more')}<span>Ещё</span></button>`;
+    `<button data-more aria-current="${['events','profile','admin'].includes(tab)&&!isAdminRole()}">${icon('more')}<span>Ещё</span></button>`;
   badge();
 }
 function badge(){for(const d of $$('[data-unread]')){d.textContent=CH.unread||'';d.hidden=!CH.unread}}
 
 async function load(keep){
   try{[D]=await Promise.all([A.api('/api/me'),loadChats()])}
-  catch(e){if(e.status===401){flag(false);location.href='/login';return}$('#loading').innerHTML='<b>Не удалось загрузить кабинет</b>Обновите страницу через минуту.';return}
+  catch(e){if(e.status===401){flag(false);location.href='/login?next='+encodeURIComponent('/app'+location.hash);return}$('#loading').innerHTML='<b>Не удалось загрузить кабинет</b>Обновите страницу через минуту.';return}
   flag(true);
   $('#loading').hidden=true;$('#app').hidden=false;
   $('#who').textContent=D.me.email;
@@ -62,6 +68,7 @@ async function load(keep){
     FM.prog=isTeam()?myProg():'';FM.free=isTeam();
     FT.noMentor=!isTeam();
     const h=location.hash.slice(1);if(tabs().some(t=>t[0]===h))tab=h;
+    if(isAdminRole())tab='admin';
   }
   drawNav();render(keep);
 }
@@ -309,9 +316,17 @@ function chatView(){
   return `<div class="chat${CH.with?' open':''}"><aside class="clist" id="clist"></aside><section class="thread" id="thread"></section></div>`;
 }
 
+let adminMounted=false;
+function mountAdmin(){
+  if(adminMounted){window.AspireAdmin?.reload();return}
+  adminMounted=true;window.ASPIRE_ADMIN_EMBED=true;
+  const s=document.createElement('script');s.src='/admin.js';document.body.appendChild(s);
+}
 function render(keep){
-  const v=$('#view');
+  const v=$('#view'),ar=$('#adminRoot');
   document.body.dataset.tab=tab;
+  if(ar){ar.hidden=tab!=='admin';v.hidden=tab==='admin'}
+  if(tab==='admin'){mountAdmin();return}
   if(tab==='overview')v.innerHTML=overview();
   else if(tab==='find'){
     const sx=window.scrollY,focusQ=document.activeElement?.id==='fq',pos=focusQ?document.activeElement.selectionStart:0;
@@ -384,7 +399,7 @@ document.addEventListener('click',e=>{
   if(d.t){e.preventDefault();go(d.t);return}
   if(d.go){go(d.go);return}
   if('more' in d){openSheet(`<div class="sheet-h"><b>Ещё</b><button class="btn ghost sm" data-close aria-label="Закрыть">✕</button></div>`+
-    [['events','Мероприятия'],['profile','Мой профиль']].map(([k,l])=>`<button class="snav" data-t="${k}">${icon(k)}<span>${l}</span></button>`).join('')+
+    [['events','Мероприятия'],['profile','Мой профиль'],...(canAdmin()&&!isAdminRole()?[['admin','Админ-панель']]:[])].filter(([k])=>!isAdminRole()||k==='admin').map(([k,l])=>`<button class="snav" data-t="${k}">${icon(k)}<span>${l}</span></button>`).join('')+
     `<a class="snav" href="/">${icon('overview')}<span>На сайт Aspire</span></a><button class="snav" data-logout>${icon('profile')}<span>Выйти</span></button>`);return}
   if('logout' in d){logout();return}
   if(d.seg){seg=d.seg;render();return}

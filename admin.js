@@ -1,5 +1,6 @@
 {
 const A=window.Aspire,$=s=>document.querySelector(s),esc=A.esc;
+const EMBED=!!window.ASPIRE_ADMIN_EMBED;
 let pw='',data=null,view='teams',q='',editing=null,cab=null;
 const store={get(){try{return sessionStorage.getItem('aspire-admin')||''}catch(e){return ''}},set(v){try{v?sessionStorage.setItem('aspire-admin',v):sessionStorage.removeItem('aspire-admin')}catch(e){}}};
 const day=d=>new Date(d).toLocaleDateString('en-CA',{timeZone:'Asia/Almaty'});
@@ -7,7 +8,7 @@ const when=d=>d?new Date(d).toLocaleString('ru-RU',{timeZone:'Asia/Almaty',day:'
 const say=(t,ok)=>A.msg($('#pMsg'),t,ok);
 
 async function call(body){
-  const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw,...body})});
+  const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(EMBED?body:{password:pw,...body})});
   let d={};try{d=await r.json()}catch(e){}
   if(r.status===401)throw new Error('auth');
   if(!r.ok)throw new Error(d.error||'Не удалось выполнить действие.');
@@ -17,8 +18,8 @@ async function load(){
   try{data=await call({action:'list'});render()}
   catch(e){if(e.message==='auth'){logout();A.msg($('#lMsg'),'Неверный пароль.',false)}else say('Не удалось загрузить данные. Нажмите «Обновить».',false)}
 }
-function show(on){$('#loginBox').hidden=on;$('#panel').hidden=!on;$('#logout').hidden=!on}
-function logout(){pw='';store.set('');show(false)}
+function show(on){if(EMBED)return;$('#loginBox').hidden=on;$('#panel').hidden=!on;$('#logout').hidden=!on}
+function logout(){if(EMBED){location.href='/login?next=/app%23admin';return}pw='';store.set('');show(false)}
 
 const dl=pairs=>'<dl>'+pairs.filter(p=>p[1]!=null&&String(p[1]).length).map(([k,val])=>`<dt>${k}</dt><dd>${esc(Array.isArray(val)?val.join(', '):val)}</dd>`).join('')+'</dl>';
 const search=()=>`<div class="filters"><input id="aq" type="search" placeholder="Поиск" aria-label="Поиск" value="${esc(q)}"></div>`;
@@ -26,7 +27,8 @@ const hit=o=>!q||JSON.stringify(o).toLowerCase().includes(q.toLowerCase());
 const uidOf=p=>String(p||'').slice(6,30);
 const badgeBtns=a=>a.account?(a.role==='mentor'?['certified','ambassador','star']:['ambassador','star']).map(k=>{const on=!!a.badges?.[k];return `<button class="btn ghost sm${on?' on':''}" data-badge="${k}" data-bpath="${esc(a.path)}" data-on="${on?'0':'1'}">${on?'✓ ':'+ '}${esc(A.BADGES[k][0])}</button>`}).join(''):'';
 const roleBtn=a=>`<button class="btn ghost sm" data-role="${a.role==='mentor'?'team':'mentor'}" data-rpath="${esc(a.path)}" data-name="${esc(a.name)}">${a.role==='mentor'?'Перевести в команды':'Перевести в менторы'}</button>`;
-const userActs=a=>a.account?`<div class="acts"><button class="btn sm" data-cab="${esc(a.path)}">Открыть кабинет</button>${badgeBtns(a)}</div><div class="acts"><button class="btn ghost sm" data-reset="${esc(a.path)}">Выдать временный пароль</button>${roleBtn(a)}<button class="btn ghost sm danger" data-del="${esc(a.path)}" data-name="${esc(a.name)}">Удалить</button></div><div class="msg" data-out="${esc(a.path)}"></div>`
+const admBtn=a=>a.account?`<button class="btn ghost sm${a.admin?' on':''}" data-adm="${esc(a.path)}" data-on="${a.admin?'0':'1'}" data-name="${esc(a.name)}">${a.admin?'✓ Админ (снять права)':'Сделать админом'}</button>`:'';
+const userActs=a=>a.account?`<div class="acts"><button class="btn sm" data-cab="${esc(a.path)}">Открыть кабинет</button>${badgeBtns(a)}</div><div class="acts"><button class="btn ghost sm" data-reset="${esc(a.path)}">Выдать временный пароль</button>${roleBtn(a)}${admBtn(a)}<button class="btn ghost sm danger" data-del="${esc(a.path)}" data-name="${esc(a.name)}">Удалить</button></div><div class="msg" data-out="${esc(a.path)}"></div>`
   :`<div class="acts"><button class="btn ghost sm danger" data-del="${esc(a.path)}" data-name="${esc(a.name)}">Удалить заявку</button></div>`;
 const st={pending:'ждёт ответа',accepted:'принял',declined:'отказал'};
 
@@ -97,7 +99,7 @@ function cabView(c,empty){
   return `<div class="cab-head"><button class="btn ghost sm" data-cabback>← Назад к списку</button><button class="btn ghost sm" data-cab="${esc(u.path)}">Обновить</button></div>
   <article class="app"><h3>${esc(u.name)} <span class="tag">${team?'Команда':'Ментор'}</span> ${A.badges(u)}</h3>
   <div class="meta">Аккаунт создан ${esc(when(u.createdAt))} · последний вход: ${esc(u.lastSeen?when(u.lastSeen):'нет данных')}</div>
-  ${dl(prof)}<div class="acts">${badgeBtns(u)}</div><div class="acts"><button class="btn ghost sm" data-reset="${esc(u.path)}">Выдать временный пароль</button>${roleBtn(u)}</div><div class="msg" data-out="${esc(u.path)}"></div></article>
+  ${dl(prof)}<div class="acts">${badgeBtns(u)}</div><div class="acts"><button class="btn ghost sm" data-reset="${esc(u.path)}">Выдать временный пароль</button>${roleBtn(u)}${admBtn(u)}</div><div class="msg" data-out="${esc(u.path)}"></div></article>
   <h3 class="sub-h">${team?'Ментор команды':'Команды (менти)'}</h3>
   ${c.rel.length?`<div class="apps">${c.rel.map(r=>`<div class="app rel"><b>${esc(r.name)}${r.program?' <span class="tag">'+esc(r.program)+'</span>':''}</b><span class="badge ${r.status==='accepted'?'on':r.status==='declined'?'off':''}">${esc(rst[r.status]||r.status)}</span><span class="meta">${esc(when(r.at))}</span></div>`).join('')}</div>`:empty(team?'Команда ещё не выбрала ментора.':'Запросов от команд пока нет.')}
   <h3 class="sub-h">Мероприятия</h3>
@@ -128,6 +130,8 @@ $('#aview').addEventListener('click',e=>{
   if(d.cab){openCab(d.cab,t);return}
   if('cabback' in d){cab=null;render();return}
   if(d.badge){doAct({action:'setBadge',path:d.bpath,badge:d.badge,on:d.on==='1'},'',t,async()=>{await load();if(cab)await openCab(cab.user.path);say(d.on==='1'?'Значок выдан.':'Значок снят.',true)});return}
+  if(d.adm){const on=d.on==='1';if(!confirm(on?`Дать «${d.name}» права администратора? Он сможет входить в админ-панель со своего аккаунта.`:`Снять с «${d.name}» права администратора?`))return;
+    doAct({action:'setAdmin',path:d.adm,on},'',t,async()=>{await load();if(cab)await openCab(cab.user.path);say(on?'Права администратора выданы.':'Права администратора сняты.',true)});return}
   if(d.role){const toM=d.role==='mentor';if(!confirm(toM?`Перевести «${d.name}» в менторы? Текущий ментор и предложения этой команды будут сброшены. Ментор сразу станет одобренным.`:`Перевести «${d.name}» в команды? Все команды этого ментора останутся без ментора, его предложения будут отозваны.`))return;
     doAct({action:'setRole',path:d.rpath,role:d.role},'',t,async()=>{await load();if(cab)await openCab(cab.user.path);say(toM?'Аккаунт переведён в менторы.':'Аккаунт переведён в команды.',true)});return}
   if(d.approve)doAct({action:'approve',path:d.path,approved:d.approve==='1'},d.approve==='1'?'Ментор одобрен.':'Одобрение снято.',t);
@@ -149,14 +153,15 @@ $('#aview').addEventListener('submit',e=>{
 $('#aview').addEventListener('toggle',async e=>{const det=e.target;if(!det.matches?.('details[data-chatpath]')||!det.open||det.dataset.loaded)return;det.dataset.loaded='1';const box=det.querySelector('[data-chatbox]');
   try{const r=await call({action:'chat',path:det.dataset.chatpath});box.innerHTML=r.messages.map(m=>`<div class="bub"><b>${esc(m.from)}</b><p>${esc(m.text).replace(/\n/g,'<br>')}</p><time>${esc(when(m.at))}</time></div>`).join('')||'<p class="meta">Пусто</p>'}
   catch(err){det.dataset.loaded='';box.innerHTML='<p class="meta">Не удалось загрузить.</p>'}},true);
-$('#reload').addEventListener('click',async()=>{await load();if(cab)openCab(cab.user.path)});
-$('#logout').addEventListener('click',logout);
-$('#login').addEventListener('submit',async e=>{
+$('#reload')?.addEventListener('click',async()=>{await load();if(cab)openCab(cab.user.path)});
+if(!EMBED)$('#logout')?.addEventListener('click',logout);
+$('#login')?.addEventListener('submit',async e=>{
   e.preventDefault();const v=$('#pw').value;if(!v){A.msg($('#lMsg'),'Введите пароль.',false);return}
   const btn=e.target.querySelector('[type=submit]');btn.disabled=true;pw=v;
   try{data=await call({action:'list'});store.set(v);$('#pw').value='';$('#lMsg').className='msg';show(true);render()}
   catch(err){pw='';A.msg($('#lMsg'),err.message==='auth'?'Неверный пароль.':'Сервер не отвечает, попробуйте позже.',false)}
   btn.disabled=false;
 });
-pw=store.get();if(pw){show(true);load()}
+if(EMBED)load();else{pw=store.get();if(pw){show(true);load()}}
+window.AspireAdmin={reload:()=>load().then(()=>{if(cab)openCab(cab.user.path)})};
 }

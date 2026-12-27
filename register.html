@@ -37,11 +37,11 @@
 </div>
 <p class="note" id="roleNote">Команды — школы «Келешек мектебі» с командами FLL Challenge или FTC.</p>
 <div class="fgrid">
-<label>Email <span class="req">*</span><input name="email" type="email" required autocomplete="email" maxlength="120" placeholder="coach@mail.kz" inputmode="email"></label>
+<label>Email <span class="req">*</span><input name="email" type="email" required autocomplete="email" maxlength="120" placeholder="coach@mail.kz" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
 <label>Пароль <span class="req">*</span> <small>не короче 8 символов</small><input name="password" type="password" required autocomplete="new-password" minlength="8"></label>
 </div>
 <div id="profileFields"></div>
-<div class="msg" id="mReg"></div>
+<div class="msg" id="mReg" role="alert"></div>
 <button class="btn wide" type="submit" id="regBtn">Создать аккаунт команды</button>
 <p class="note">Телефон и Telegram команды видят только организаторы и ментор, которому команда отправила запрос. Список менторов и команд доступен только тем, кто вошёл в аккаунт.</p>
 </form>

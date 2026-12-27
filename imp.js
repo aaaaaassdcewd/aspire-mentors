@@ -16,13 +16,13 @@ if(document.getElementById('aview')){
   new MutationObserver(add).observe(document.getElementById('aview'),{childList:true,subtree:true});add();
   document.getElementById('aview').addEventListener('click',async e=>{
     const b=e.target.closest('[data-imp]');if(!b)return;e.stopPropagation();
-    if(!confirm(`Войти в аккаунт «${b.dataset.name}»? Его кабинет откроется в новой вкладке. Если вы были залогинены на сайте своим аккаунтом, вход сменится на этот.`))return;
+    if(!confirm(`Войти в аккаунт «${b.dataset.name}»? Откроется его кабинет. Вернуться в админ-панель можно кнопкой в жёлтой полосе сверху.`))return;
     let pw='';try{pw=sessionStorage.getItem('aspire-admin')||''}catch(_){}
-    const w=window.open('about:blank','_blank');b.disabled=true;
-    try{const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw,action:'impersonate',path:b.dataset.imp})});
+    b.disabled=true;
+    try{const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({password:pw,action:'impersonate',path:b.dataset.imp})});
       if(!r.ok)throw new Error(r.status===401?'Сессия админа истекла, войдите заново.':'Не удалось войти в аккаунт.');
-      if(w)w.location='/app';else location.href='/app'}
-    catch(err){if(w)w.close();alert(err.message)}
+      location.href='/app#overview';setTimeout(()=>location.reload(),50)}
+    catch(err){alert(err.message)}
     b.disabled=false},true);
 }
 
@@ -30,8 +30,8 @@ if(document.getElementById('dash')){
   fetch('/api/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{
     if(!d?.impersonated)return;
     const bar=document.createElement('div');bar.className='impbar';
-    bar.innerHTML=`<span><b>Режим администратора:</b> вы в аккаунте «${esc(d.me.name)}». Всё, что вы делаете, выполняется от его имени.</span><button class="btn sm" type="button">Выйти из аккаунта</button>`;
-    bar.querySelector('button').onclick=async()=>{try{await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})})}catch(_){}location.href='/admin'};
+    bar.innerHTML=`<span><b>Режим администратора:</b> вы в аккаунте «${esc(d.me.name)}». Всё, что вы делаете, выполняется от его имени.</span><button class="btn sm" type="button">${d.canExit?'Вернуться в админ-панель':'Выйти из аккаунта'}</button>`;
+    bar.querySelector('button').onclick=async()=>{let ok=false;try{const r=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'exitImp'})});ok=(await r.json()).admin}catch(_){}location.href=ok?'/app#admin':'/login';if(ok)setTimeout(()=>location.reload(),50)};
     document.body.prepend(bar)}).catch(()=>{});
 }
 })();

@@ -424,3 +424,33 @@ body.noscroll{overflow:hidden}
 label>input,label>select,label>textarea{flex:1 1 100%}
 .statuscard>.badge{justify-self:start}
 @media(max-width:1100px){body.noscroll .fshade{display:block;position:fixed;inset:0;z-index:64;background:rgba(0,0,0,.6)}}
+
+/* ---------- v4: auth polish, admin inside the dashboard ---------- */
+.pwbox{position:relative;display:block;flex:1 1 100%}
+.pwbox input{width:100%;padding-right:92px}
+.pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:var(--blue2);font:600 13px Manrope,sans-serif;padding:8px 10px;border-radius:8px;cursor:pointer;min-height:36px}
+.pweye:hover{background:rgba(31,107,255,.12)}
+label.invalid input,label.invalid select,label.invalid textarea{border-color:var(--bad)!important;box-shadow:0 0 0 3px rgba(255,90,110,.18)}
+label.invalid{color:#ffb3bd}
+.forgot{margin-top:18px}
+.forgot form{display:grid;gap:12px;margin-top:12px}
+.msg a{color:inherit;text-decoration:underline}
+.authcard input,.authcard select,.authcard textarea{font-size:16px}
+.adminroot .kpis{grid-template-columns:repeat(6,1fr);gap:12px}
+.adminroot .kpi{padding:16px}
+.adminroot .kpi b{font-size:30px}
+.adminroot .kpi span{font-size:13px}
+@media(max-width:1250px){.adminroot .kpis{grid-template-columns:repeat(3,1fr)}}
+.adminroot .dtabs{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.adminroot .dtabs::-webkit-scrollbar{display:none}
+.adminroot .dtabs .tab{flex:0 0 auto}
+.adminroot .apps{grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))}
+@media(max-width:600px){
+  .adminroot .kpis{grid-template-columns:repeat(3,1fr);gap:8px}
+  .adminroot .kpi{padding:12px 10px;border-radius:14px}
+  .adminroot .kpi b{font-size:22px}
+  .adminroot .kpi span{font-size:11.5px;line-height:1.3;display:block}
+  .adminroot .dhead{margin-bottom:16px}
+  .adminroot .acts{flex-wrap:wrap}
+  .adminroot .acts .btn{flex:1 1 auto}
+}

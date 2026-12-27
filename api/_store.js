@@ -68,9 +68,11 @@ const b64 = s => Buffer.from(s).toString('base64url');
 const COOKIE = 'aspire_s';
 const MAX_AGE = 60 * 60 * 24 * 30;
 
-export function setSession(res, uid, imp = false) {
-  const age = imp ? 2 * 3600 : MAX_AGE;
-  const payload = b64(JSON.stringify(imp ? { uid, imp: 1, exp: Date.now() + age * 1000 } : { uid, exp: Date.now() + age * 1000 }));
+export function setSession(res, uid, imp = false, by = '') {
+  const age = imp ? 4 * 3600 : MAX_AGE;
+  const p = { uid, exp: Date.now() + age * 1000 };
+  if (imp) { p.imp = 1; if (/^[a-f0-9]{24}$/.test(by)) p.by = by; }
+  const payload = b64(JSON.stringify(p));
   const sig = createHmac('sha256', key()).update(payload).digest('base64url');
   res.setHeader('Set-Cookie', `${COOKIE}=${payload}.${sig}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`);
 }
@@ -95,7 +97,18 @@ export async function currentUser(req) {
   const info = sessionInfo(req);
   if (!info) return null;
   const u = await readData(userPath(info.uid));
-  return u ? { ...u, id: info.uid, imp: !!info.imp } : null;
+  return u ? { ...u, id: info.uid, imp: !!info.imp, by: info.by || '' } : null;
+}
+export const isAdmin = u => !!u && (u.role === 'admin' || u.admin === true);
+export const ADMIN_LOGIN = 'admin';
+/* who is acting as admin for this request: an admin account, or the admin behind an impersonation */
+export async function adminFromSession(req) {
+  const info = sessionInfo(req);
+  if (!info) return null;
+  const id = info.imp ? info.by : info.uid;
+  if (!id) return null;
+  const u = await readData(userPath(id));
+  return isAdmin(u) ? { ...u, id } : null;
 }
 
 /* ---------- profile fields ---------- */
@@ -137,7 +150,7 @@ export const publicTeam = t => ({
   id: t.id, name: t.name, program: t.program || 'FLL Challenge', number: t.number, school: t.school,
   city: t.city, members: t.members, exp: t.exp, help: t.help || [], hasMentor: t.request?.status === 'accepted', badges: bdg(t), createdAt: t.createdAt,
 });
-export const ownView = u => { const { passHash, path, ...rest } = u; return rest; };
+export const ownView = u => { const { passHash, path, by, ...rest } = u; return rest; };
 
 export async function allUsers() {
   const list = await listJSON('users/');

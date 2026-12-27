@@ -76,15 +76,43 @@ $('#fMsg')?.addEventListener('submit',async e=>{
 });
 
 /* login / register: go straight to the dashboard */
-if(PAGE==='login'||PAGE==='register')sessionCheck.then(ok=>{if(ok)location.replace('/app')});
+const QS=new URLSearchParams(location.search);
+const NEXT=(n=>/^\/app(#[a-z]+)?$/.test(n||'')?n:'/app')(QS.get('next'));
+if(PAGE==='login'||PAGE==='register')sessionCheck.then(ok=>{if(ok)location.replace(NEXT)});
 
-$('#fLogin')?.addEventListener('submit',async e=>{
-  e.preventDefault();const f=e.target,box=$('#mLogin');
-  const em=f.querySelector('[name=email]').value.trim(),pw=f.querySelector('[name=password]').value;
-  if(!em||!pw){A.msg(box,'Введите email и пароль.',false);return}
-  const btn=f.querySelector('[type=submit]');btn.disabled=true;
-  try{await A.api('/api/auth',{action:'login',email:em,password:pw});flag.set(true);location.href='/app'}
-  catch(err){A.msg(box,err.message,false);btn.disabled=false}
+/* show / hide password */
+for(const i of document.querySelectorAll('input[type=password]')){
+  const w=document.createElement('span');w.className='pwbox';i.parentNode.insertBefore(w,i);w.appendChild(i);
+  const b=document.createElement('button');b.type='button';b.className='pweye';b.textContent='Показать';b.setAttribute('aria-label','Показать пароль');
+  b.addEventListener('click',()=>{const s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'Скрыть':'Показать';b.setAttribute('aria-label',s?'Скрыть пароль':'Показать пароль');i.focus()});
+  w.appendChild(b);
+}
+const busy=(btn,on,text)=>{if(on){btn.dataset.t=btn.textContent;btn.textContent=text;btn.disabled=true}else{btn.textContent=btn.dataset.t||btn.textContent;btn.disabled=false}};
+const normEm=v=>v.trim().toLowerCase().replace(/\s+/g,'');
+
+if($('#fLogin')){
+  const f=$('#fLogin'),em0=QS.get('email');
+  if(em0)f.querySelector('[name=email]').value=em0;
+  (em0?f.querySelector('[name=password]'):f.querySelector('[name=email]')).focus({preventScroll:true});
+  f.addEventListener('submit',async e=>{
+    e.preventDefault();const box=$('#mLogin');
+    const ei=f.querySelector('[name=email]'),pi=f.querySelector('[name=password]');
+    const em=normEm(ei.value),pw=pi.value;ei.value=em;
+    if(!em){A.msg(box,'Введите email.',false);A.mark(ei);return}
+    if(!pw){A.msg(box,'Введите пароль.',false);A.mark(pi);return}
+    const btn=f.querySelector('[type=submit]');busy(btn,true,'Входим…');
+    try{const r=await A.api('/api/auth',{action:'login',email:em,password:pw});flag.set(true);location.href=(r.role==='admin'&&NEXT==='/app')?'/app#admin':NEXT}
+    catch(err){A.msg(box,err.status===401?'Неверный email или пароль. Проверьте раскладку и Caps Lock.':err.message,false);busy(btn,false);pi.select()}
+  });
+}
+$('#fForgot')?.addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target,box=$('#mForgot'),v=n=>f.querySelector(`[name=${n}]`).value.trim();
+  const em=normEm(v('email')),ct=v('contact')||em;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){A.msg(box,'Укажите email, с которым регистрировались.',false);A.mark(f.querySelector('[name=email]'));return}
+  const btn=f.querySelector('[type=submit]');busy(btn,true,'Отправляем…');
+  try{await A.api('/api/content',{name:em,contact:ct,topic:'Восстановление пароля',text:'Прошу выдать временный пароль для аккаунта '+em,'bot-field':v('bot-field')});f.reset();A.msg(box,'Запрос отправлен. Организаторы свяжутся с вами и выдадут временный пароль.',true)}
+  catch(err){A.msg(box,err.message,false)}
+  busy(btn,false);
 });
 
 if($('#fReg')){
@@ -99,16 +127,28 @@ if($('#fReg')){
     $('#roleNote').textContent=NOTE[r];
   };
   for(const i of document.querySelectorAll('[name=role]'))i.addEventListener('change',()=>setRole(i.value));
+  /* draft: keep what was typed if the page is reloaded or the network fails */
+  const DK='aspire-reg-draft';
+  let draft={};try{draft=JSON.parse(sessionStorage.getItem(DK)||'{}')}catch(e){}
+  if(draft.role&&!QS.get('role'))role=draft.role;
   setRole(role);
+  if(draft.data){const f=$('#fReg');if(draft.email)f.querySelector('[name=email]').value=draft.email;
+    for(const [k,v] of Object.entries(draft.data)){if(Array.isArray(v)){for(const c of f.querySelectorAll(`[name="${k}"]`))c.checked=v.includes(c.value)}else{const el=f.querySelector(`[name="${k}"]`);if(el&&v)el.value=v}}}
+  const saveDraft=()=>{try{const f=$('#fReg');sessionStorage.setItem(DK,JSON.stringify({role,email:f.querySelector('[name=email]').value,data:A.collect(f,role)}))}catch(e){}};
+  $('#fReg').addEventListener('input',saveDraft);$('#fReg').addEventListener('change',saveDraft);
   $('#fReg').addEventListener('submit',async e=>{
     e.preventDefault();const f=e.target,box=$('#mReg');
-    const email=f.querySelector('[name=email]').value.trim(),pw=f.querySelector('[name=password]').value;
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){A.msg(box,'Проверьте email.',false);f.querySelector('[name=email]').focus();return}
-    if(pw.length<8){A.msg(box,'Пароль должен быть не короче 8 символов.',false);f.querySelector('[name=password]').focus();return}
+    const ei=f.querySelector('[name=email]'),pi=f.querySelector('[name=password]');
+    const email=normEm(ei.value),pw=pi.value;ei.value=email;
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){A.msg(box,'Проверьте email: он должен быть вида name@mail.kz.',false);A.mark(ei);return}
+    if(pw.length<8){A.msg(box,'Пароль должен быть не короче 8 символов.',false);A.mark(pi);return}
     const miss=A.missing(f,role);if(miss){A.msg(box,'Заполните поле: '+miss,false);return}
-    const btn=$('#regBtn');btn.disabled=true;
-    try{await A.api('/api/auth',{action:'register',role,email,password:pw,'bot-field':f.querySelector('[name=bot-field]').value,...A.collect(f,role)});flag.set(true);location.href='/app?welcome=1'}
-    catch(err){A.msg(box,err.message,false);btn.disabled=false;if(err.status===409)setTimeout(()=>{location.href='/login'},1500)}
+    const btn=$('#regBtn');busy(btn,true,'Создаём аккаунт…');
+    try{await A.api('/api/auth',{action:'register',role,email,password:pw,'bot-field':f.querySelector('[name=bot-field]').value,...A.collect(f,role)});
+      try{sessionStorage.removeItem(DK)}catch(e){}flag.set(true);location.href='/app?welcome=1'}
+    catch(err){busy(btn,false);
+      if(err.status===409){box.className='msg err show';box.innerHTML='Аккаунт с этим email уже есть. <a href="/login?email='+encodeURIComponent(email)+'">Войти</a>';box.scrollIntoView({block:'center'})}
+      else{A.msg(box,err.message,false);box.scrollIntoView({block:'center'})}}
   });
 }
 }

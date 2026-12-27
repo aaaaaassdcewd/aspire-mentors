@@ -57,15 +57,24 @@ window.Aspire = (() => {
     }
     return o;
   }
+  function mark(el) {
+    if (!el) return;
+    const box = el.closest('label') || el.closest('.chips')?.parentElement || el;
+    box.classList.add('invalid');
+    const off = () => { box.classList.remove('invalid'); };
+    box.addEventListener('input', off, { once: true }); box.addEventListener('change', off, { once: true });
+    try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+    box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
   function missing(form, role) {
     for (const [k, label, type, o] of SPEC[role]) {
       if (!o.req) continue;
       if (type === 'chips' ? !form.querySelector(`[name="${k}"]:checked`) : !form.querySelector(`[name="${k}"]`)?.value.trim()) {
-        form.querySelector(`[name="${k}"]`)?.focus(); return label;
+        mark(form.querySelector(`[name="${k}"]`)); return label;
       }
     }
     if (role === 'mentor' && !form.querySelector('[name="phone"]')?.value.trim() && !form.querySelector('[name="telegram"]')?.value.trim()) {
-      form.querySelector('[name="phone"]')?.focus(); return 'Телефон или Telegram';
+      mark(form.querySelector('[name="phone"]')); return 'Телефон или Telegram';
     }
     return null;
   }
@@ -107,5 +116,5 @@ window.Aspire = (() => {
   }
   const BADGES = { certified: ['Сертифицированный ментор', 'b-cert'], ambassador: ['Амбассадор Aspire', 'b-amb'], star: ['Звезда сезона', 'b-star'] };
   const badges = o => Object.keys(BADGES).filter(k => o?.badges?.[k]).map(k => `<span class="hb ${BADGES[k][1]}">${BADGES[k][0]}</span>`).join('');
-  return { BADGES, badges, contacts, tgUser, esc, SPEC, LBL, fields, collect, missing, api, msg, forOf, link, SKILLS, dparts, eventCard, paras, initials };
+  return { mark, BADGES, badges, contacts, tgUser, esc, SPEC, LBL, fields, collect, missing, api, msg, forOf, link, SKILLS, dparts, eventCard, paras, initials };
 })();

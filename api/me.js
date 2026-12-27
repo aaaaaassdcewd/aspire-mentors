@@ -31,7 +31,7 @@ export default async function handler(req, res) {
       const teams = users.filter(u => u.role === 'team');
       const out = {
         me: { ...ownView(me), imp: undefined, offers: undefined },
-        impersonated: me.imp,
+        impersonated: me.imp, canExit: me.imp && !!me.by,
         mentors: mentors.filter(m => m.id !== me.id).map(m => publicMentor(m, takenBy(users, m.id))),
         teams: teams.filter(t => t.id !== me.id).map(t => ({
           ...publicTeam(t),
@@ -64,6 +64,7 @@ export default async function handler(req, res) {
     const path = userPath(me.id);
     const fresh = await readData(path);
     if (!fresh) return res.status(401).json({ error: 'auth' });
+    if (fresh.role === 'admin') return res.status(400).json({ error: 'Это служебный аккаунт администратора. Управляйте сайтом в разделе «Админ-панель».' });
     const now = () => new Date().toISOString();
     const save = async data => { data.updatedAt = now(); await writeJSON(path, data, { allowOverwrite: true }); };
 

@@ -1,7 +1,7 @@
 import { list } from '@vercel/blob';
 import {
   listJSON, userPath, readJSON, readData, writeJSON, del, parseBody, checkPassword, allUsers, ownView,
-  hashPassword, tempPassword, setSession, getContent, cleanContent, allEvents, str, randomId,
+  hashPassword, tempPassword, setSession, getContent, cleanContent, allEvents, str, randomId, adminFromSession,
 } from './_store.js';
 
 const okPath = (p, prefixes) => new RegExp(`^(${prefixes})\\/[\\w.\\-]+\\.json$`).test(p);
@@ -10,7 +10,8 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   const body = parseBody(req);
-  if (!checkPassword(body.password)) {
+  const admin = await adminFromSession(req);
+  if (!admin && !checkPassword(body.password)) {
     await new Promise(r => setTimeout(r, 600));
     return res.status(401).json({ error: 'auth' });
   }
@@ -83,6 +84,7 @@ export default async function handler(req, res) {
         if (!['team', 'mentor'].includes(role)) return res.status(400).json({ error: 'role' });
         const cur = await readData(path);
         if (!cur) return res.status(404).json({ error: 'not found' });
+        if (cur.role === 'admin') return res.status(400).json({ error: 'role' });
         if (cur.role === role) return res.status(200).json({ ok: true, unchanged: true });
         const uid = path.slice(6, 30), at = new Date().toISOString();
         const prog = String(cur.program || '');
@@ -145,7 +147,16 @@ export default async function handler(req, res) {
         if (!/^users\/[a-f0-9]{24}\.json$/.test(path)) return res.status(400).json({ error: 'path' });
         const cur = await readData(path);
         if (!cur) return res.status(404).json({ error: 'not found' });
-        setSession(res, path.slice(6, 30), true);
+        setSession(res, path.slice(6, 30), true, admin?.id || '');
+        return res.status(200).json({ ok: true });
+      }
+      case 'setAdmin': {
+        if (!/^users\/[a-f0-9]{24}\.json$/.test(path)) return res.status(400).json({ error: 'path' });
+        const cur = await readData(path);
+        if (!cur || cur.role === 'admin') return res.status(404).json({ error: 'not found' });
+        if (body.on) cur.admin = true; else delete cur.admin;
+        cur.updatedAt = new Date().toISOString();
+        await writeJSON(path, cur, { allowOverwrite: true });
         return res.status(200).json({ ok: true });
       }
       case 'deleteEvent': {

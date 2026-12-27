@@ -1,6 +1,7 @@
 import {
   parseBody, normEmail, validEmail, uidFor, userPath, hashPassword, verifyPassword,
   setSession, clearSession, readData, writeJSON, pickProfile, missingField,
+  checkPassword, ADMIN_LOGIN, sessionInfo, isAdmin,
 } from './_store.js';
 
 const LABELS = { name: 'Название', program: 'Программа', school: 'Школа', city: 'Город', coach: 'Тренер', phone: 'Телефон', mentor_for: 'Каких команд готовы менторить', contact: 'Как связаться', phone_or_telegram: 'Телефон или Telegram' };
@@ -13,15 +14,30 @@ export default async function handler(req, res) {
   try {
     if (body.action === 'logout') { clearSession(res); return res.status(200).json({ ok: true }); }
 
+    if (body.action === 'exitImp') {
+      const info = sessionInfo(req);
+      if (info?.imp && info.by && isAdmin(await readData(userPath(info.by)))) { setSession(res, info.by); return res.status(200).json({ ok: true, admin: true }); }
+      clearSession(res); return res.status(200).json({ ok: true, admin: false });
+    }
+
     const email = normEmail(body.email);
     const password = String(body.password || '');
+
+    if (body.action === 'login' && email === ADMIN_LOGIN) {
+      if (!checkPassword(password)) { await slow(); return res.status(401).json({ error: 'Неверный логин или пароль.' }); }
+      const uid = uidFor(ADMIN_LOGIN), now = new Date().toISOString();
+      const cur = await readData(userPath(uid));
+      if (!cur || cur.role !== 'admin') await writeJSON(userPath(uid), { role: 'admin', email: ADMIN_LOGIN, name: 'Администратор', createdAt: now, updatedAt: now }, { allowOverwrite: true });
+      setSession(res, uid);
+      return res.status(200).json({ ok: true, role: 'admin' });
+    }
 
     if (body.action === 'login') {
       const uid = uidFor(email);
       const u = validEmail(email) ? await readData(userPath(uid)) : null;
-      if (!u || !verifyPassword(password, u.passHash)) { await slow(); return res.status(401).json({ error: 'Неверный email или пароль.' }); }
+      if (!u || !u.passHash || !verifyPassword(password, u.passHash)) { await slow(); return res.status(401).json({ error: 'Неверный email или пароль.' }); }
       setSession(res, uid);
-      return res.status(200).json({ ok: true, role: u.role });
+      return res.status(200).json({ ok: true, role: u.role, admin: isAdmin(u) });
     }
 
     if (body.action === 'register') {

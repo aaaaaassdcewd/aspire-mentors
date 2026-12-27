@@ -170,12 +170,21 @@ PAGES = {
 <h1>Вход</h1>
 <p class="meta">Войдите, чтобы открыть кабинет команды или ментора.</p>
 <form id="fLogin" novalidate>
-<label>Email<input name="email" type="email" required autocomplete="email" inputmode="email"></label>
+<label>Email<input name="email" type="email" required autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="coach@mail.kz"></label>
 <label>Пароль<input name="password" type="password" required autocomplete="current-password"></label>
-<div class="msg" id="mLogin"></div>
+<div class="msg" id="mLogin" role="alert"></div>
 <button class="btn wide" type="submit">Войти</button>
 </form>
-<p class="note">Забыли пароль? Напишите нам через форму в разделе <a href="/contacts">«Контакты»</a> — организаторы выдадут временный пароль.</p>
+<details class="pw forgot" id="forgot"><summary>Забыли пароль?</summary>
+<form id="fForgot" novalidate>
+<p class="note">Оставьте email аккаунта и как с вами связаться. Организаторы выдадут временный пароль, обычно в течение дня.</p>
+<p hidden><input name="bot-field" tabindex="-1" autocomplete="off"></p>
+<label>Email аккаунта<input name="email" type="email" inputmode="email" autocapitalize="none" autocomplete="email"></label>
+<label>Телефон или Telegram<input name="contact" autocomplete="tel"></label>
+<div class="msg" id="mForgot" role="status"></div>
+<button class="btn ghost wide" type="submit">Отправить запрос</button>
+</form></details>
+<p class="note">Организаторы входят здесь же — админ-панель откроется в кабинете.</p>
 <p class="authswitch">Нет аккаунта? <a href="/register">Регистрация</a></p>
 </div></section>'''),
 
@@ -191,11 +200,11 @@ PAGES = {
 </div>
 <p class="note" id="roleNote">Команды — школы «Келешек мектебі» с командами FLL Challenge или FTC.</p>
 <div class="fgrid">
-<label>Email <span class="req">*</span><input name="email" type="email" required autocomplete="email" maxlength="120" placeholder="coach@mail.kz" inputmode="email"></label>
+<label>Email <span class="req">*</span><input name="email" type="email" required autocomplete="email" maxlength="120" placeholder="coach@mail.kz" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
 <label>Пароль <span class="req">*</span> <small>не короче 8 символов</small><input name="password" type="password" required autocomplete="new-password" minlength="8"></label>
 </div>
 <div id="profileFields"></div>
-<div class="msg" id="mReg"></div>
+<div class="msg" id="mReg" role="alert"></div>
 <button class="btn wide" type="submit" id="regBtn">Создать аккаунт команды</button>
 <p class="note">Телефон и Telegram команды видят только организаторы и ментор, которому команда отправила запрос. Список менторов и команд доступен только тем, кто вошёл в аккаунт.</p>
 </form>
