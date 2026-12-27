@@ -1,4 +1,4 @@
-import { put, get, list, del as blobDel } from '@vercel/blob';
+import { put, get, list, del as blobDel } from './_blob.js';
 import { timingSafeEqual, createHash, createHmac, scryptSync, randomBytes } from 'node:crypto';
 
 export async function readJSON(pathname) {
