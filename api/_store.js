@@ -133,6 +133,8 @@ const key = () => sha('aspire-session:' + (process.env.SESSION_SECRET || process
 const b64 = s => Buffer.from(s).toString('base64url');
 const COOKIE = 'aspire_s';
 const MAX_AGE = 60 * 60 * 24 * 30;
+// the standalone server over plain http (localhost, local network) needs cookies without the Secure flag
+const SECURE = process.env.COOKIE_SECURE === '0' ? '' : ' Secure;';
 
 export function setSession(res, uid, imp = false, by = '') {
   const age = imp ? 4 * 3600 : MAX_AGE;
@@ -140,10 +142,10 @@ export function setSession(res, uid, imp = false, by = '') {
   if (imp) { p.imp = 1; if (/^[a-f0-9]{24}$/.test(by)) p.by = by; }
   const payload = b64(JSON.stringify(p));
   const sig = createHmac('sha256', key()).update(payload).digest('base64url');
-  res.setHeader('Set-Cookie', `${COOKIE}=${payload}.${sig}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`);
+  res.setHeader('Set-Cookie', `${COOKIE}=${payload}.${sig}; Path=/; HttpOnly;${SECURE} SameSite=Lax; Max-Age=${age}`);
 }
 export function clearSession(res) {
-  res.setHeader('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
+  res.setHeader('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly;${SECURE} SameSite=Lax; Max-Age=0`);
 }
 export function sessionUid(req) { return sessionInfo(req)?.uid || null; }
 export function sessionInfo(req) {
