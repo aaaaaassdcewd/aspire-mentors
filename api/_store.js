@@ -1,5 +1,4 @@
-import { put, get, list, del } from '@vercel/blob';
-export { del };
+import { put, get, list, del as blobDel } from '@vercel/blob';
 import { timingSafeEqual, createHash, createHmac, scryptSync, randomBytes } from 'node:crypto';
 
 export async function readJSON(pathname) {
@@ -10,7 +9,67 @@ export async function readJSON(pathname) {
 }
 export const readData = p => readJSON(p).then(r => r?.data || null).catch(() => null);
 
+/* ---------- indexes ----------
+   Listing a folder and reading every file on each request burns Blob operations fast
+   (that is what got the store suspended). Each folder below keeps one index file with
+   all its records (chats: a short summary), so a page load is one or two reads. */
+const INDEXED = ['users/', 'events/', 'messages/', 'chats/'];
+const idxOf = p => INDEXED.find(x => p.startsWith(x));
+const idxPath = prefix => `idx/${prefix.slice(0, -1)}.json`;
+const REBUILD_MS = 6 * 3600e3, MEM_MS = 8000;
+const mem = new Map();
+const summarize = (prefix, d) => prefix !== 'chats/' ? d : {
+  users: d.users, read: d.read || {}, count: (d.messages || []).length, updatedAt: d.updatedAt,
+  last: d.messages?.length ? { from: d.messages.at(-1).from, text: String(d.messages.at(-1).text).slice(0, 120), at: d.messages.at(-1).at } : null,
+  unreadFrom: Object.fromEntries((d.users || []).map(u => [u, (d.messages || []).filter(m => m.from !== u && m.at > (d.read?.[u] || '')).length])),
+};
+async function rawList(prefix) {
+  const blobs = []; let cursor;
+  do { const page = await list({ prefix, cursor, limit: 1000 }); blobs.push(...page.blobs); cursor = page.hasMore ? page.cursor : undefined; } while (cursor);
+  return blobs.map(b => b.pathname).filter(p => p.endsWith('.json'));
+}
+async function buildIndex(prefix) {
+  const paths = await rawList(prefix);
+  const items = {};
+  await Promise.all(paths.map(async p => { const d = await readData(p); if (d) items[p] = summarize(prefix, d); }));
+  const idx = { builtAt: Date.now(), items };
+  await put(idxPath(prefix), JSON.stringify(idx), { access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true });
+  return idx;
+}
+export async function readIndex(prefix, fresh = false) {
+  const m = mem.get(prefix);
+  if (!fresh && m && Date.now() - m.at < MEM_MS) return m.idx;
+  let idx = (await readJSON(idxPath(prefix)).catch(() => null))?.data;
+  if (!idx || !idx.items || Date.now() - (idx.builtAt || 0) > REBUILD_MS) idx = await buildIndex(prefix);
+  mem.set(prefix, { idx, at: Date.now() });
+  return idx;
+}
+async function touchIndex(prefix, path, value) {
+  for (let i = 0; i < 6; i++) {
+    const cur = await readJSON(idxPath(prefix)).catch(() => null);
+    if (!cur?.data?.items) { await buildIndex(prefix); mem.delete(prefix); return; }
+    const idx = cur.data;
+    if (value === undefined) delete idx.items[path]; else idx.items[path] = value;
+    try {
+      await put(idxPath(prefix), JSON.stringify(idx), { access: 'private', contentType: 'application/json', addRandomSuffix: false, ...(cur.etag ? { ifMatch: cur.etag } : { allowOverwrite: true }) });
+      mem.set(prefix, { idx, at: Date.now() });
+      return;
+    } catch (e) { await new Promise(r => setTimeout(r, 60 + Math.random() * 240)); }
+  }
+  mem.delete(prefix);
+  console.error('index update failed', prefix, path);
+}
+export async function del(path) {
+  await blobDel(path);
+  const pre = idxOf(path); if (pre) await touchIndex(pre, path, undefined).catch(e => console.error(e));
+}
+
 export async function listJSON(prefix) {
+  if (INDEXED.includes(prefix)) {
+    const idx = await readIndex(prefix);
+    return Object.entries(idx.items).map(([path, d]) => ({ ...d, path }))
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  }
   const blobs = [];
   let cursor;
   do {
@@ -26,9 +85,16 @@ export async function listJSON(prefix) {
 }
 
 export async function writeJSON(pathname, data, opts = {}) {
-  return put(pathname, JSON.stringify(data, null, 2), {
+  const r = await put(pathname, JSON.stringify(data, null, 2), {
     access: 'private', contentType: 'application/json', addRandomSuffix: false, ...opts,
   });
+  const pre = idxOf(pathname);
+  if (pre) await touchIndex(pre, pathname, summarize(pre, data)).catch(e => console.error(e));
+  return r;
+}
+export async function chatSummaries(uid) {
+  const idx = await readIndex('chats/');
+  return Object.entries(idx.items).filter(([p]) => p.includes(uid)).map(([path, s]) => ({ path, ...s }));
 }
 
 export function parseBody(req) {

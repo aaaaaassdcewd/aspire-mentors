@@ -1,18 +1,8 @@
-import { list } from '@vercel/blob';
-import { currentUser, readJSON, readData, writeJSON, parseBody, userPath, chatPath, canChat, str } from './_store.js';
+import { currentUser, readJSON, readData, writeJSON, parseBody, userPath, chatPath, canChat, str, chatSummaries, allUsers } from './_store.js';
 
 const MAX = 500;
 const idOk = s => /^[a-f0-9]{24}$/.test(String(s || ''));
 
-async function myChats(uid) {
-  const out = []; let cursor;
-  do {
-    const page = await list({ prefix: 'chats/', cursor, limit: 1000 });
-    for (const b of page.blobs) if (b.pathname.includes(uid)) out.push(b.pathname);
-    cursor = page.hasMore ? page.cursor : undefined;
-  } while (cursor);
-  return out;
-}
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -40,15 +30,13 @@ export default async function handler(req, res) {
           messages: c.messages.map(m => ({ mine: m.from === me.id, text: m.text, at: m.at })),
         });
       }
-      const paths = await myChats(me.id);
-      const chats = (await Promise.all(paths.map(async p => {
-        const c = await readData(p); if (!c || !c.messages?.length) return null;
-        const oid = p.replace('chats/', '').replace('.json', '').split('_').find(x => x !== me.id);
-        const u = await readData(userPath(oid));
-        const last = c.messages.at(-1);
-        const unread = c.messages.filter(m => m.from !== me.id && m.at > (c.read?.[me.id] || '')).length;
-        return { id: oid, name: u?.name || 'Аккаунт удалён', role: u?.role, last: { text: last.text.slice(0, 120), at: last.at, mine: last.from === me.id }, unread };
-      }))).filter(Boolean).sort((a, b) => b.last.at.localeCompare(a.last.at));
+      const [sums, users] = await Promise.all([chatSummaries(me.id), allUsers()]);
+      const byId = Object.fromEntries(users.map(u => [u.id, u]));
+      const chats = sums.filter(s => s.last).map(s => {
+        const oid = s.path.replace('chats/', '').replace('.json', '').split('_').find(x => x !== me.id);
+        const u = byId[oid];
+        return { id: oid, name: u?.name || 'Аккаунт удалён', role: u?.role, last: { text: s.last.text, at: s.last.at, mine: s.last.from === me.id }, unread: s.unreadFrom?.[me.id] || 0 };
+      }).sort((a, b) => b.last.at.localeCompare(a.last.at));
       return res.status(200).json({ chats, unread: chats.reduce((n, c) => n + c.unread, 0) });
     }
 

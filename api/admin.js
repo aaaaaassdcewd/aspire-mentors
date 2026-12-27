@@ -1,7 +1,6 @@
-import { list } from '@vercel/blob';
 import {
   listJSON, userPath, readJSON, readData, writeJSON, del, parseBody, checkPassword, allUsers, ownView,
-  hashPassword, tempPassword, setSession, getContent, cleanContent, allEvents, str, randomId, adminFromSession,
+  hashPassword, tempPassword, chatSummaries, setSession, getContent, cleanContent, allEvents, str, randomId, adminFromSession,
 } from './_store.js';
 
 const okPath = (p, prefixes) => new RegExp(`^(${prefixes})\\/[\\w.\\-]+\\.json$`).test(p);
@@ -118,8 +117,7 @@ export default async function handler(req, res) {
       case 'cabinet': {
         if (!/^users\/[a-f0-9]{24}\.json$/.test(path)) return res.status(400).json({ error: 'path' });
         const uid = path.slice(6, 30);
-        const chatPaths = []; let cursor;
-        do { const p = await list({ prefix: 'chats/', cursor, limit: 1000 }); for (const b of p.blobs) if (b.pathname.includes(uid)) chatPaths.push(b.pathname); cursor = p.hasMore ? p.cursor : undefined; } while (cursor);
+        const sums = await chatSummaries(uid);
         const [users, events] = await Promise.all([allUsers(), allEvents()]);
         const u = users.find(x => x.id === uid);
         if (!u) return res.status(404).json({ error: 'not found' });
@@ -128,11 +126,10 @@ export default async function handler(req, res) {
           ? (u.request ? [{ id: u.request.mentorId, name: byId[u.request.mentorId]?.name || 'аккаунт удалён', program: byId[u.request.mentorId]?.program, status: u.request.status, at: u.request.answeredAt || u.request.at }] : [])
           : users.filter(t => t.role === 'team' && t.request?.mentorId === uid && t.request.status !== 'cancelled').map(t => ({ id: t.id, name: t.name, program: t.program, status: t.request.status, at: t.request.answeredAt || t.request.at }));
         const evs = events.filter(e => (e.signups || []).some(s => s.uid === uid)).map(e => ({ title: e.title, date: e.date }));
-        const chats = (await Promise.all(chatPaths.map(async p => {
-          const c = await readData(p); if (!c?.messages?.length) return null;
-          const oid = p.slice(6, -5).split('_').find(x => x !== uid);
-          return { path: p, with: byId[oid]?.name || 'аккаунт удалён', count: c.messages.length, last: c.messages.at(-1).at };
-        }))).filter(Boolean).sort((a, b) => b.last.localeCompare(a.last));
+        const chats = sums.filter(s => s.last).map(s => {
+          const oid = s.path.slice(6, -5).split('_').find(x => x !== uid);
+          return { path: s.path, with: byId[oid]?.name || 'аккаунт удалён', count: s.count, last: s.last.at };
+        }).sort((a, b) => b.last.localeCompare(a.last));
         return res.status(200).json({ user: { ...ownView(u), path: u.path, account: true }, rel, events: evs, chats });
       }
       case 'chat': {

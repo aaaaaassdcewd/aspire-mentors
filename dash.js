@@ -380,10 +380,12 @@ async function openChat(id,silent){
 }
 let ticks=0,lastLoad=Date.now();
 const canRefresh=()=>['overview','requests','find'].includes(tab)&&!document.querySelector('#fcol.open')&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
-function startPoll(){clearInterval(poll);poll=setInterval(async()=>{if(document.hidden)return;ticks++;
-  if(ticks%4===0&&canRefresh()){lastLoad=Date.now();await load(true);return}
-  if(tab==='chat'&&CH.with)openChat(CH.with,true);else{await loadChats();if(tab==='chat')drawList()}},8000)}
-window.addEventListener('focus',()=>{if(D&&Date.now()-lastLoad>15000&&canRefresh()){lastLoad=Date.now();load(true)}});
+/* light polling: an open conversation every 10 s, the chat list every 30 s, the rest every 2 min; nothing while the tab is hidden */
+function startPoll(){clearInterval(poll);poll=setInterval(async()=>{if(document.hidden||!D||tab==='admin')return;ticks++;
+  if(tab==='chat'&&CH.with){openChat(CH.with,true);return}
+  if(ticks%12===0&&canRefresh()){lastLoad=Date.now();await load(true);return}
+  if(ticks%3===0){await loadChats();if(tab==='chat')drawList()}},10000)}
+window.addEventListener('focus',()=>{if(D&&Date.now()-lastLoad>60000&&canRefresh()){lastLoad=Date.now();load(true)}});
 startPoll();
 
 /* ---------- actions ---------- */
