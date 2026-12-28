@@ -29,8 +29,8 @@ node -v
 say "3/6 Скачиваю сайт"
 id aspire >/dev/null 2>&1 || useradd --system --home "$DIR" --shell /usr/sbin/nologin aspire
 if [ -d "$DIR/.git" ]; then
-  git -C "$DIR" fetch --depth 1 origin main
-  git -C "$DIR" reset --hard origin/main
+  git -c safe.directory="$DIR" -C "$DIR" fetch --depth 1 origin main
+  git -c safe.directory="$DIR" -C "$DIR" reset --hard origin/main
 else
   rm -rf "$DIR.tmp"; git clone --depth 1 "$REPO" "$DIR.tmp"
   mkdir -p "$DIR"; cp -a "$DIR.tmp/." "$DIR/"; rm -rf "$DIR.tmp"
