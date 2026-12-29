@@ -162,6 +162,19 @@ $('#login')?.addEventListener('submit',async e=>{
   catch(err){pw='';A.msg($('#lMsg'),err.message==='auth'?'Неверный пароль.':'Сервер не отвечает, попробуйте позже.',false)}
   btn.disabled=false;
 });
+$('#dbSave')?.addEventListener('click',async e=>{const b=e.target;b.disabled=true;
+  try{const d=await call({action:'export'}),n=Object.keys(d.files).filter(p=>p.startsWith('users/')).length;
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));a.download='aspire-base-'+day(Date.now())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    say('База скачана. Аккаунтов в файле: '+n,true)}
+  catch(err){say(err.message==='auth'?'Войдите заново.':err.message,false)}b.disabled=false});
+$('#dbLoad')?.addEventListener('click',()=>$('#dbFile').click());
+$('#dbFile')?.addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{let d;try{d=JSON.parse(await f.text())}catch(_){throw new Error('Это не файл копии базы Aspire.')}
+    const n=Object.keys(d.files||{}).filter(p=>p.startsWith('users/')).length;
+    if(!confirm(`Загрузить базу из файла? Аккаунтов в файле: ${n}. Уже существующие записи не изменятся.`))return;
+    say('Загружаем…',true);const r=await call({action:'import',dump:d});await load();
+    say(`Готово. Добавлено аккаунтов: ${r.usersAdded}, уже были: ${r.usersSkipped}.`,true)}
+  catch(err){say(err.message==='auth'?'Войдите заново.':err.message,false)}});
 if(EMBED)load();else{pw=store.get();if(pw){show(true);load()}}
 window.AspireAdmin={reload:()=>load().then(()=>{if(cab)openCab(cab.user.path)})};
 }

@@ -1,6 +1,6 @@
 import {
   listJSON, userPath, readJSON, readData, writeJSON, del, parseBody, checkPassword, allUsers, ownView,
-  hashPassword, tempPassword, chatSummaries, setSession, getContent, cleanContent, allEvents, str, randomId, adminFromSession,
+  hashPassword, tempPassword, chatSummaries, setSession, getContent, cleanContent, allEvents, str, randomId, adminFromSession, exportDb, importDb,
 } from './_store.js';
 
 const okPath = (p, prefixes) => new RegExp(`^(${prefixes})\\/[\\w.\\-]+\\.json$`).test(p);
@@ -17,6 +17,14 @@ export default async function handler(req, res) {
   const path = String(body.path || '');
   try {
     switch (body.action) {
+      case 'export':
+      case 'import': {
+        // the dump holds password hashes: only the owner login, not accounts that were granted admin rights
+        if (admin && admin.role !== 'admin') return res.status(403).json({ error: 'Копия базы доступна только главному администратору (логин admin).' });
+        if (body.action === 'export') return res.status(200).json(await exportDb());
+        try { return res.status(200).json({ ok: true, ...(await importDb(body.dump)) }); }
+        catch (e) { if (e.message === 'format') return res.status(400).json({ error: 'Это не файл копии базы Aspire.' }); throw e; }
+      }
       case 'approve': {
         if (!okPath(path, 'users|mentors')) return res.status(400).json({ error: 'path' });
         const cur = await readData(path);

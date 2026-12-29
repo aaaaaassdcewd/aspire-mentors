@@ -1,0 +1,9 @@
+server.js
+netlify
+netlify.toml
+deploy
+tools
+dist
+*.bat
+*.command
+*.txt

@@ -290,3 +290,38 @@ export function canChat(u1, u2) {
   const mentor = u1.role === 'mentor' ? u1 : u2;
   return mentor.approved === true;
 }
+
+/* ---------- whole-database backup (owner only) ---------- */
+const BACKUP_DIRS = ['users/', 'teams/', 'mentors/', 'events/', 'messages/', 'chats/', 'content/', 'stats/'];
+const BACKUP_PATH = /^((users|teams|mentors|events|messages|chats)\/[\w-]+|content\/site|stats\/visits)\.json$/;
+export async function exportDb() {
+  const files = {};
+  for (const dir of BACKUP_DIRS) {
+    for (const p of await rawList(dir)) {
+      if (!BACKUP_PATH.test(p)) continue;
+      const r = await readJSON(p); // a failed read must fail the export, not drop a record silently
+      if (r?.data && r.data.role !== 'admin') files[p] = r.data;
+    }
+  }
+  return { app: 'aspire', version: 1, exportedAt: new Date().toISOString(), files };
+}
+/* Adds the records that are missing here; records that already exist are never overwritten. */
+export async function importDb(dump) {
+  if (dump?.app !== 'aspire' || !dump.files || typeof dump.files !== 'object') throw new Error('format');
+  const all = Object.entries(dump.files);
+  const ok = all.filter(([p, d]) => BACKUP_PATH.test(p) && d && typeof d === 'object' && !Array.isArray(d) && d.role !== 'admin');
+  const added = [], skipped = [];
+  for (const [p, d] of ok) {
+    const cur = await readJSON(p);
+    if (p === 'stats/visits.json' && cur?.data && (cur.data.total || 0) < (d.total || 0)) {
+      await put(p, JSON.stringify(d), { access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true });
+      added.push(p); continue;
+    }
+    if (cur?.data) { skipped.push(p); continue; }
+    await put(p, JSON.stringify(d, null, 2), { access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: false });
+    added.push(p);
+  }
+  for (const pre of INDEXED) { mem.delete(pre); await buildIndex(pre); }
+  const users = l => l.filter(p => p.startsWith('users/')).length;
+  return { added: added.length, skipped: skipped.length, rejected: all.length - ok.length, usersAdded: users(added), usersSkipped: users(skipped) };
+}
