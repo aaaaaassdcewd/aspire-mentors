@@ -7,10 +7,12 @@ import content from '../../api/content.js';
 import me from '../../api/me.js';
 import stats from '../../api/stats.js';
 import visit from '../../api/visit.js';
+import { SITE_OPEN } from '../../site-switch.js';
 
 const ROUTES = { admin, auth, chat, content, me, stats, visit };
 
 export default async (request) => {
+  if (!SITE_OPEN) return Response.json({ error: 'Сайт обновляется. Мы скоро вернёмся.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   const url = new URL(request.url);
   const name = url.pathname.replace(/^\/api\//, '').replace(/\/+$/, '');
   const handler = ROUTES[name];
