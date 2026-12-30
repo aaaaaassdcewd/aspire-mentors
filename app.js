@@ -131,6 +131,7 @@ if($('#fReg')){
     draft[role]=v;draft.role=role;draft.step=step;sessionStorage.setItem(DK,JSON.stringify(draft))}catch(e){}};
   const fill=v=>{for(const [k,x] of Object.entries(v||{}))for(const el of f.querySelectorAll(`[name="${k}"]`)){
     if(el.type==='checkbox'||el.type==='radio')el.checked=[].concat(x).includes(el.value);else el.value=x}
+    const cp=f.querySelector('.cpick');if(cp)A.cpSync(cp);
     const by=f.querySelector('[name=reachBy]:checked');if(by&&v?.reach!==undefined){by.dispatchEvent(new Event('change',{bubbles:true}));f.querySelector('[name=reach]').value=v.reach}};
   function setRole(r){
     if(role===r)return;
@@ -181,6 +182,13 @@ if($('#fReg')){
       else A.msg(box,err.message,false);
       box.scrollIntoView({block:'center'})}
   });
+}
+
+/* home page: every country at a glance */
+if($('#cMini')){
+  const G=A.Geo;let have={};
+  const draw=()=>{const l=G.lang();$('#cMini').innerHTML=[...G.ALL].sort((a,b)=>(have[b[0]]?1:0)-(have[a[0]]?1:0)||G.name(a[0]).localeCompare(G.name(b[0]),l)).map(([c])=>`<a class="cchip${have[c]?' on':''}" href="${have[c]?'/countries':'/register?role=mentor&country='+c}">${G.tag(c)}</a>`).join('')};
+  draw();document.addEventListener('aspire-lang',draw);stats().then(d=>{if(d){have=d.countries||{};draw()}});
 }
 
 /* countries: where mentors already are and where we are still looking */

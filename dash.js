@@ -3,7 +3,7 @@
 const A=window.Aspire,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=A.esc;
 let D=null,tab='overview',seg='',CH={list:[],unread:0,with:'',thread:null},poll=null;
 const Geo=A.Geo;
-const FM={q:'',prog:'',country:'',langs:[],skills:[],format:'',city:'',free:false,cert:false,sort:'match'};
+const FM={q:'',prog:'',country:'',langs:[],skills:[],format:'',city:'',free:false,cert:false,mine:false,sort:'match'};
 const FT={q:'',prog:'',help:[],langs:[],city:'',exp:'',noMentor:false,sort:'match'};
 let filtersReady=false;
 
@@ -87,8 +87,9 @@ function mentorMatch(m){
   const me=D.me,fits=A.forOf(m).includes(myProg());
   const hits=isTeam()?(m.skills||[]).filter(s=>(me.help||[]).includes(s)):[];
   const talk=!(me.langs||[]).length||!(m.langs||[]).length||m.langs.some(l=>me.langs.includes(l));
-  let sc=hits.length*3+(talk?0:-4)+(m.city&&me.city&&m.city.trim().toLowerCase()===me.city.trim().toLowerCase()?2:0)+(m.badges?.certified?1:0)+(m.badges?.star?1:0)+(free(m)?1:-5)+(isTeam()&&!fits?-10:0);
-  return {hits,sc,fits};
+  const wanted=isTeam()&&(me.want||[]).includes(m.country);
+  let sc=hits.length*3+(wanted?6:0)+(talk?0:-4)+(m.city&&me.city&&m.city.trim().toLowerCase()===me.city.trim().toLowerCase()?2:0)+(m.badges?.certified?1:0)+(m.badges?.star?1:0)+(free(m)?1:-5)+(isTeam()&&!fits?-10:0);
+  return {hits,sc,fits,wanted};
 }
 function teamMatch(t){
   const me=D.me,fits=isTeam()||A.forOf(me).includes(t.program||'FLL Challenge');
@@ -102,7 +103,7 @@ const byNew=(a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')
 function filterMentors(){
   const q=FM.q.trim().toLowerCase();
   let list=D.mentors.filter(m=>(!q||[m.name,m.city,Geo.words(m.country),m.program,m.awards,(m.skills||[]).join(' ')].join(' ').toLowerCase().includes(q))
-    &&(!FM.prog||A.forOf(m).includes(FM.prog))&&(!FM.country||m.country===FM.country)&&(!FM.langs.length||FM.langs.some(l=>(m.langs||[]).includes(l)))&&FM.skills.every(s=>(m.skills||[]).includes(s))
+    &&(!FM.prog||A.forOf(m).includes(FM.prog))&&(!FM.country||m.country===FM.country)&&(!FM.mine||(D.me.want||[]).includes(m.country))&&(!FM.langs.length||FM.langs.some(l=>(m.langs||[]).includes(l)))&&FM.skills.every(s=>(m.skills||[]).includes(s))
     &&(!FM.format||m.format===FM.format||(m.format==='Офлайн и онлайн'&&FM.format!=='Офлайн и онлайн'))
     &&(!FM.city||(m.city||'').trim()===FM.city)&&(!FM.free||free(m)>0)&&(!FM.cert||m.badges?.certified));
   if(FM.sort==='slots')list.sort((a,b)=>free(b)-free(a));
@@ -119,12 +120,12 @@ function filterTeams(){
   return list;
 }
 const activeCount=()=>seg==='mentors'
-  ?(FM.prog&&!(isTeam()&&FM.prog===myProg())?1:0)+FM.skills.length+FM.langs.length+(FM.country?1:0)+(FM.format?1:0)+(FM.city?1:0)+(FM.free!==isTeam()?1:0)+(FM.cert?1:0)
+  ?(FM.prog&&!(isTeam()&&FM.prog===myProg())?1:0)+FM.skills.length+FM.langs.length+(FM.country?1:0)+(FM.mine?1:0)+(FM.format?1:0)+(FM.city?1:0)+(FM.free!==isTeam()?1:0)+(FM.cert?1:0)
   :(FT.prog?1:0)+FT.help.length+FT.langs.length+(FT.city?1:0)+(FT.exp?1:0)+(FT.noMentor!==!isTeam()?1:0);
 
 /* ---------- cards ---------- */
 function mentorCard(m,{compact}={}){
-  const {hits,fits}=mentorMatch(m);let act='';
+  const {hits,fits,wanted}=mentorMatch(m);let act='';
   if(isTeam()){
     const r=D.me.request,mine=r&&r.mentorId===m.id,offered=(D.offers||[]).some(o=>o.id===m.id);
     if(mine&&r.status==='accepted')act='<span class="badge on">Ваш ментор</span>';
@@ -139,7 +140,7 @@ function mentorCard(m,{compact}={}){
   }
   return `<article class="card">
   <div class="card-h"><span class="ava" aria-hidden="true">${esc(A.initials(m.name))}</span><div><h3>${esc(m.name)}${m.number?' <span class="meta">#'+esc(m.number)+'</span>':''}</h3><div class="meta">${A.place(m)}${m.format?' · '+esc(m.format):''}</div></div></div>
-  ${A.badges(m)?`<div class="hbs">${A.badges(m)}</div>`:''}
+  ${A.badges(m)||wanted?`<div class="hbs">${wanted?'<span class="badge on">Из выбранной вами страны</span>':''}${A.badges(m)}</div>`:''}
   <div class="kv"><span>Менторит</span><b>${esc(A.forOf(m).join(' и '))}</b>${(m.langs||[]).length?`<span>Языки</span><b data-noi18n>${esc(m.langs.join(', '))}</b>`:''}<span>Свободно мест</span><b class="${free(m)?'ok':'bad'}">${free(m)} <span class="meta">из ${esc(m.slots)}</span></b></div>
   ${(m.skills||[]).length?`<div class="tags">${m.skills.map(s=>tag(s,hits.includes(s))).join('')}</div>`:''}
   ${hits.length?`<div class="match">${icon('find')}<span>Совпадает с вашим запросом:</span> <b>${esc(hits.join(', '))}</b></div>`:''}
@@ -166,6 +167,7 @@ function teamCard(t,{extra='',compact}={}){
   <div class="hbs">${t.hasMentor?'<span class="badge on">Есть ментор</span>':'<span class="badge hot">Ищет ментора</span>'}${A.badges(t)}</div>
   ${t.exp||t.members?`<div class="meta">${esc(t.exp||'')}${t.members?' · участников: '+esc(t.members):''}</div>`:''}
   ${(t.langs||[]).length?`<div class="kv"><span>Языки</span><b data-noi18n>${esc(t.langs.join(', '))}</b></div>`:''}
+  ${(t.want||[]).length?`<div class="kv"><span>Хотят ментора из</span><b>${t.want.map(Geo.tag).join(', ')}</b></div>`:''}
   ${t.help?.length?`<div class="meta">Нужна помощь:</div><div class="tags">${t.help.map(h=>tag(h,hits.includes(h))).join('')}</div>`:''}
   ${hits.length?`<div class="match">${icon('find')}<span>Совпадает с вашими направлениями:</span> <b>${esc(hits.join(', '))}</b></div>`:''}
   ${extra}${act?`<div class="acts">${act}</div>`:''}</article>`;
@@ -186,7 +188,7 @@ function filtersPanel(){
     <div><span class="lbl">Направления</span><div class="fchips">${A.SKILLS.map(s=>chip('skills',s,FM.skills.includes(s))).join('')}</div></div>
     <label>Формат<select data-f="format">${opt('',FM.format,'Любой формат')}${opt('Офлайн и онлайн',FM.format)}${opt('Только офлайн',FM.format)}${opt('Только онлайн',FM.format)}</select></label>
     <label>Город<select data-f="city">${opt('',FM.city,'Все города')}${cities.map(c=>opt(c,FM.city)).join('')}</select></label>
-    ${tog('free',FM.free,'Только со свободными местами')}${tog('cert',FM.cert,'Только сертифицированные')}
+    ${(D.me.want||[]).length?tog('mine',FM.mine,'Только из выбранных мной стран'):''}${tog('free',FM.free,'Только со свободными местами')}${tog('cert',FM.cert,'Только сертифицированные')}
     <button class="btn wide fapply" data-fclose>Показать результаты</button>`;
   }
   const cities=uniq(D.teams.map(t=>(t.city||'').trim()));
@@ -202,7 +204,7 @@ function readFilters(){
   const F=seg==='mentors'?FM:FT,root=$('#fcol');if(!root)return;
   for(const el of root.querySelectorAll('select[data-f]'))F[el.dataset.f]=el.value;
   for(const k of ['skills','help','langs'])if(k in F)F[k]=[...root.querySelectorAll(`input[data-f="${k}"]:checked`)].map(i=>i.value);
-  for(const k of ['free','cert','noMentor'])if(k in F){const i=root.querySelector(`input[data-f="${k}"]`);if(i)F[k]=i.checked}
+  for(const k of ['free','cert','noMentor','mine'])if(k in F){const i=root.querySelector(`input[data-f="${k}"]`);if(i)F[k]=i.checked}
 }
 function drawResults(){
   const el=$('#results');if(!el)return;
@@ -217,7 +219,7 @@ function drawResults(){
     :seg==='mentors'?empty('Менторов пока нет','Организаторы проверяют заявки менторов. Загляните сюда позже.'):empty('Команд пока нет','Как только зарегистрируются новые команды, они появятся здесь.');
 }
 function resetFilters(){
-  if(seg==='mentors')Object.assign(FM,{q:'',prog:isTeam()?myProg():'',country:'',langs:[],skills:[],format:'',city:'',free:isTeam(),cert:false});
+  if(seg==='mentors')Object.assign(FM,{q:'',prog:isTeam()?myProg():'',country:'',langs:[],skills:[],format:'',city:'',free:isTeam(),cert:false,mine:false});
   else Object.assign(FT,{q:'',prog:'',help:[],langs:[],city:'',exp:'',noMentor:!isTeam()});
   render(true);
 }
@@ -278,7 +280,7 @@ function findView(){
     <button class="btn ghost sm fbtn" data-fopen>${icon('filter')}<span>Фильтры</span><span class="fbadge" hidden></span></button>
   </div>
   <div class="findgrid"><aside class="fcol" id="fcol">${filtersPanel()}</aside>
-  <div><p class="meta found">Найдено: <b id="fcount">0</b></p><div class="grid" id="results"></div></div></div>
+  <div>${team&&seg==='mentors'&&(D.me.want||[]).length&&!D.mentors.some(m=>D.me.want.includes(m.country))?`<div class="alert"><div><b>Из выбранных вами стран менторов пока нет</b><span class="meta">Организаторы видят ваш выбор. Пока можно взять ментора из другой страны.</span></div></div>`:''}<p class="meta found">Найдено: <b id="fcount">0</b></p><div class="grid" id="results"></div></div></div>
   <div class="fshade" data-fclose></div>`;
 }
 function requestsView(){

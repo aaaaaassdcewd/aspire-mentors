@@ -519,3 +519,12 @@ body:not(.appbody) .topnav .links .navcta .btn{flex:1}
 .chips label>input{flex:none;width:18px;height:18px;padding:0;margin:0}
 /* fields in one row line up even when one label takes two lines */
 .fgrid{align-items:end}
+/* team picks the countries it wants a mentor from */
+.cpbox{display:grid;gap:10px;margin-top:10px}
+.cptop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.cplist{max-height:236px;overflow-y:auto;padding:10px;border:1px solid #22304f;border-radius:12px;align-content:flex-start}
+.cmini{display:flex;flex-wrap:wrap;gap:8px}
+.cchip{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ice);text-decoration:none;font-size:15px;font-weight:600}
+.cchip:hover{border-color:var(--blue)}
+.cchip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.country .cwant{color:#ffd36a}

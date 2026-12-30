@@ -14,6 +14,7 @@ window.Aspire = (() => {
       ['city', 'Город', 'text', { s: 1, req: 1, ph: 'Астана', max: 60 }],
       ['help', 'С чем нужна помощь', 'chips', { s: 1, opts: HELP, hint: 'необязательно' }],
       ['langs', 'На каких языках удобно общаться', 'chips', { s: 1, opts: LANGS, hint: 'необязательно' }],
+      ['want', 'Из каких стран хотите ментора', 'countries', { s: 1 }],
       ['coach', 'Тренер / ответственный', 'text', { s: 2, req: 1, ph: 'Имя и фамилия', max: 80, ac: 'name' }],
       ['phone', 'Телефон или WhatsApp', 'tel', { s: 2, req: 1, ph: '+7 7__ ___ __ __', max: 30, ac: 'tel', hint: 'видит только ваш ментор' }],
       ['telegram', 'Telegram', 'text', { ph: '@username', max: 40, hint: 'необязательно' }],
@@ -53,6 +54,12 @@ window.Aspire = (() => {
     }
     if (type === 'seg') return `<div class="fbox" role="radiogroup" aria-label="${esc(label)}"><span class="lbl">${esc(label)}${req}</span><div class="seg">${o.opts.map(x => `<label><input type="radio" name="${k}" value="${esc(x)}"${x === v ? ' checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div></div>`;
     if (type === 'country') return `<label>${esc(label)}${req}<select name="${k}" required data-geo data-noi18n autocomplete="country">${Geo.options(v)}</select></label>`;
+    if (type === 'countries') {
+      const sel = Array.isArray(v) ? v : [], list = [...Geo.ALL].sort((a, b) => Geo.name(a[0]).localeCompare(Geo.name(b[0]), Geo.lang()));
+      return `<div class="full fbox cpick"><span class="lbl">${esc(label)}</span><div class="seg" role="radiogroup" aria-label="${esc(label)}">${[['any', 'Из любой страны'], ['pick', 'Выбрать страны']].map(([m, t]) => `<label><input type="radio" name="wantBy" value="${m}"${(m === 'pick') === !!sel.length ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
+      <div class="cpbox"${sel.length ? '' : ' hidden'}><div class="cptop"><input type="search" data-cq placeholder="Найти страну" aria-label="Найти страну" autocomplete="off"><span class="meta">Выбрано: <b data-cn>${sel.length}</b></span></div>
+      <div class="chips cplist" tabindex="0" role="group" aria-label="${esc(label)}">${list.map(([c]) => `<label data-w="${esc(Geo.words(c).toLowerCase())}"><input type="checkbox" name="${k}" value="${c}"${sel.includes(c) ? ' checked' : ''}>${Geo.tag(c)}</label>`).join('')}</div></div></div>`;
+    }
     if (type === 'reach') return `<div class="full fbox reach"><span class="lbl">${esc(label)}${req} <small>увидят команды в кабинете</small></span><div class="seg three" role="radiogroup" aria-label="${esc(label)}">${Object.entries(REACH).map(([m, r], i) => `<label><input type="radio" name="reachBy" value="${m}"${i ? '' : ' checked'}><span>${r[0]}</span></label>`).join('')}</div><input name="reach" type="tel" maxlength="100" placeholder="${REACH.phone[1]}" aria-label="${esc(label)}" autocapitalize="none" autocorrect="off" spellcheck="false"></div>`;
     if (type === 'select') return `<label${o.wide ? ' class="full"' : ''}>${esc(label)}${req}<select ${attrs}>${o.opts.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`;
     if (type === 'textarea') return `<label class="full">${esc(label)}${hint}<textarea ${attrs}>${esc(v)}</textarea></label>`;
@@ -73,6 +80,7 @@ window.Aspire = (() => {
     const o = {};
     for (const [k, , type] of specOf(role, step)) {
       if (type === 'chips') o[k] = [...form.querySelectorAll(`[name="${k}"]:checked`)].map(x => x.value);
+      else if (type === 'countries') o[k] = form.querySelector('[name="wantBy"]:checked')?.value === 'pick' ? [...form.querySelectorAll(`[name="${k}"]:checked`)].map(x => x.value) : [];
       else if (type === 'seg') o[k] = form.querySelector(`[name="${k}"]:checked`)?.value || '';
       else if (type === 'reach') Object.assign(o, reachValue(form) || {});
       else { const el = form.querySelector(`[name="${k}"]`); if (el) o[k] = el.value.trim(); }
@@ -101,7 +109,16 @@ window.Aspire = (() => {
     }
     return null;
   }
+  const cpSync = box => {
+    box.querySelector('.cpbox').hidden = box.querySelector('[name="wantBy"]:checked')?.value !== 'pick';
+    box.querySelector('[data-cn]').textContent = box.querySelectorAll('[name="want"]:checked').length;
+    const q = box.querySelector('[data-cq]').value.trim().toLowerCase();
+    for (const l of box.querySelectorAll('.cplist label')) l.hidden = !!q && !l.dataset.w.includes(q) && !l.firstElementChild.checked;
+  };
+  document.addEventListener('input', e => { const b = e.target.closest?.('.cpick'); if (b) cpSync(b); });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('[data-cq]')) e.preventDefault(); });
   document.addEventListener('change', e => {
+    const cp = e.target.closest?.('.cpick'); if (cp) cpSync(cp);
     if (e.target.name !== 'reachBy') return;
     const i = e.target.closest('.reach').querySelector('[name="reach"]'), r = REACH[e.target.value];
     i.type = r[2]; i.placeholder = r[1]; i.value = ''; i.focus();
@@ -148,5 +165,5 @@ window.Aspire = (() => {
   const badges = o => Object.keys(BADGES).filter(k => o?.badges?.[k]).map(k => `<span class="hb ${BADGES[k][1]}">${BADGES[k][0]}</span>`).join('');
   /* 'Brazil, São Paulo' with a country name that follows the language */
   const place = o => [Geo.tag(o.country), esc(o.city || '')].filter(Boolean).join(', ');
-  return { Geo, HELP, LANGS, place, mark, BADGES, badges, contacts, tgUser, esc, SPEC, LBL, fields, collect, missing, api, msg, forOf, link, SKILLS, dparts, eventCard, paras, initials };
+  return { Geo, cpSync, HELP, LANGS, place, mark, BADGES, badges, contacts, tgUser, esc, SPEC, LBL, fields, collect, missing, api, msg, forOf, link, SKILLS, dparts, eventCard, paras, initials };
 })();

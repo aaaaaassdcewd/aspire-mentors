@@ -182,7 +182,7 @@ export async function adminFromSession(req) {
 
 /* ---------- profile fields ---------- */
 export const FIELDS = {
-  team: ['name', 'program', 'number', 'school', 'city', 'coach', 'phone', 'telegram', 'members', 'exp', 'help', 'langs', 'note'],
+  team: ['name', 'program', 'number', 'school', 'city', 'coach', 'phone', 'telegram', 'members', 'exp', 'help', 'langs', 'want', 'note'],
   mentor: ['name', 'country', 'program', 'mentor_for', 'number', 'city', 'langs', 'format', 'slots', 'skills', 'awards', 'phone', 'telegram', 'contact'],
 };
 export const REQUIRED = {
@@ -197,6 +197,8 @@ export function pickProfile(role, body) {
   if (o.telegram) o.telegram = o.telegram.replace(/^https?:\/\/(www\.)?t(elegram)?\.me\//i, '').replace(/^@/, '').replace(/[^\w]/g, '').slice(0, 32);
   if (!o.telegram) delete o.telegram;
   if (o.country && !COUNTRIES.has(o.country)) delete o.country;
+  // countries the team would like a mentor from; no list = any country
+  if (role === 'team') { delete o.want; const w = [...new Set(Array.isArray(body.want) ? body.want.map(String) : [])].filter(c => COUNTRIES.has(c)); if (w.length) o.want = w; }
   if (role === 'mentor') {
     // the short sign-up form does not ask for these: fill in sensible values, editable in the profile
     if (!o.program && o.mentor_for) o.program = o.mentor_for.length > 1 ? 'FLL + FTC' : o.mentor_for[0];
@@ -227,7 +229,7 @@ export const publicMentor = (m, taken) => ({
 });
 export const publicTeam = t => ({
   id: t.id, name: t.name, program: t.program || 'FLL Challenge', number: t.number, school: t.school,
-  city: t.city, members: t.members, exp: t.exp, help: t.help || [], langs: t.langs || [], hasMentor: t.request?.status === 'accepted', badges: bdg(t), createdAt: t.createdAt,
+  city: t.city, members: t.members, exp: t.exp, help: t.help || [], langs: t.langs || [], want: t.want || [], hasMentor: t.request?.status === 'accepted', badges: bdg(t), createdAt: t.createdAt,
 });
 export const ownView = u => { const { passHash, path, by, ...rest } = u; return u.role === 'mentor' ? { ...rest, country: countryOf(u) } : rest; };
 

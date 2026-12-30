@@ -490,6 +490,18 @@ const T=[
 ['Страница не найдена','Бет табылмады','Page not found'],
 ['Возможно, ссылка устарела или в адресе опечатка.','Сілтеме ескірген немесе мекенжайда қате болуы мүмкін.','The link may be out of date, or there may be a typo in the address.'],
 ['На главную','Басты бетке','Home page'],
+['Из каких стран хотите ментора','Қай елдерден ментор қалайсыз','Which countries would you like a mentor from'],
+['Из любой страны','Кез келген елден','Any country'],
+['Выбрать страны','Елдерді таңдау','Choose countries'],
+['Выбрано','Таңдалды','Selected'],
+['Менторы со всего мира','Әлемнің түкпір-түкпірінен менторлар','Mentors from around the world'],
+['Команда выбирает, из каких стран хочет ментора. Синим отмечены страны, где ментор уже есть.','Команда қай елдерден ментор қалайтынын таңдайды. Менторы бар елдер көк түспен белгіленген.','Teams choose which countries they want a mentor from. Countries that already have a mentor are blue.'],
+['Все страны','Барлық елдер','All countries'],
+['Из выбранной вами страны','Сіз таңдаған елден','From a country you chose'],
+['Только из выбранных мной стран','Тек мен таңдаған елдерден','Only from countries I chose'],
+['Хотят ментора из','Мына елдерден ментор қалайды','Want a mentor from'],
+['Из выбранных вами стран менторов пока нет','Сіз таңдаған елдерден әзірге ментор жоқ','No mentors from your chosen countries yet'],
+['Организаторы видят ваш выбор. Пока можно взять ментора из другой страны.','Ұйымдастырушылар таңдауыңызды көреді. Әзірге басқа елден ментор таңдауға болады.','The organizers can see your choice. For now you can choose a mentor from another country.'],
 ];
 const LANGS=['ru','kk','en'],LBL={ru:'РУС',kk:'ҚАЗ',en:'ENG'};
 const D={kk:new Map(),en:new Map()};for(const [r,k,e] of T){D.kk.set(r,k);D.en.set(r,e)}

@@ -99,6 +99,12 @@ PAGES = {
 {ROLES}
 </div></section>
 
+<section class="band"><div class="wrap">
+<div class="sec-h"><h2>Менторы со всего мира</h2><p>Команда выбирает, из каких стран хочет ментора. Синим отмечены страны, где ментор уже есть.</p></div>
+<div class="cmini" id="cMini"></div>
+<div class="center-cta"><a class="btn ghost" href="/countries">Все страны</a></div>
+</div></section>
+
 <section class="band events-band"><div class="wrap">
 <div class="sec-h"><h2>Мероприятия</h2><a class="btn ghost sm" href="/events">Все мероприятия</a></div>
 <div id="eventsList" class="events" data-limit="3"><div class="empty"><b>Загрузка…</b></div></div>

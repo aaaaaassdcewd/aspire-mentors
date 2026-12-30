@@ -48,7 +48,7 @@ function render(){
   if(view==='teams'){
     const list=data.teams.filter(hit);
     el.innerHTML=search()+(list.length?`<div class="apps">${list.map(a=>`<article class="app"><h3>${esc(a.name)}${a.number?' <span class="meta">#'+esc(a.number)+'</span>':''} <span class="tag">${esc(a.program||'FLL Challenge')}</span> ${A.badges(a)}</h3><div class="meta">${esc(when(a.createdAt))}</div>
-      ${dl([['Аккаунт',a.account?a.email:'старая заявка без аккаунта'],['Ментор',a.mentorName?a.mentorName+' ('+(st[a.requestStatus]||'')+')':'не выбран'],['Школа',a.school],['Город',a.city],['Тренер',a.coach],['Телефон',a.phone],['Telegram',a.telegram?'@'+a.telegram:''],['Участников',a.members],['Опыт',a.exp],['Нужна помощь',a.help],['Комментарий',a.note],['Последний вход',when(a.lastSeen)]])}${userActs(a)}</article>`).join('')}</div>`:empty('Зарегистрированные команды появятся здесь.'));
+      ${dl([['Аккаунт',a.account?a.email:'старая заявка без аккаунта'],['Ментор',a.mentorName?a.mentorName+' ('+(st[a.requestStatus]||'')+')':'не выбран'],['Школа',a.school],['Город',a.city],['Тренер',a.coach],['Телефон',a.phone],['Telegram',a.telegram?'@'+a.telegram:''],['Участников',a.members],['Опыт',a.exp],['Нужна помощь',a.help],['Хотят ментора из',(a.want||[]).map(c=>A.Geo.name(c))],['Комментарий',a.note],['Последний вход',when(a.lastSeen)]])}${userActs(a)}</article>`).join('')}</div>`:empty('Зарегистрированные команды появятся здесь.'));
   }else if(view==='mentors'){
     const list=data.mentors.filter(hit).sort((a,b)=>(a.approved?1:0)-(b.approved?1:0));
     el.innerHTML=search()+(list.length?`<div class="apps">${list.map(a=>`<article class="app"><h3>${esc(a.name)} <span class="badge ${a.approved?'on':''}">${a.approved?'Одобрен':'Ждёт проверки'}</span> ${A.badges(a)}</h3><div class="meta">${esc(when(a.createdAt))}</div>
@@ -56,10 +56,11 @@ function render(){
       <div class="acts"><button class="btn sm ${a.approved?'ghost':''}" data-path="${esc(a.path)}" data-approve="${a.approved?'0':'1'}">${a.approved?'Снять одобрение':'Одобрить — команды увидят ментора'}</button></div>${userActs(a)}</article>`).join('')}</div>`:empty('Зарегистрированные менторы появятся здесь.'));
   }else if(view==='countries'){
     const by={};for(const m of data.mentors)(by[m.country||'KZ']??=[]).push(m);
+    const want={};for(const t of data.teams)for(const c of t.want||[])want[c]=(want[c]||0)+1;
     const ok=c=>(by[c]||[]).some(m=>m.approved),have=A.Geo.ALL.filter(c=>ok(c[0])).length;
     el.innerHTML=search()+`<p class="meta">Одобренные менторы есть в ${have} из ${A.Geo.ALL.length} стран. Эти страны видны на странице <a href="/countries">«Страны»</a>.</p>`+
       A.Geo.REGIONS.map(r=>{const list=r.list.filter(c=>!q||A.Geo.words(c[0]).toLowerCase().includes(q.toLowerCase()));
-        return list.length?`<h3 class="sub-h">${esc(r.ru)}</h3><div class="cgrid">${list.map(([c])=>`<div class="country${ok(c)?' on':''}"><b>${esc(A.Geo.name(c))}</b><span>${by[c]?esc(by[c].map(m=>m.name+(m.approved?'':' (ждёт проверки)')).join(', ')):'нет ментора'}</span></div>`).join('')}</div>`:''}).join('')+
+        return list.length?`<h3 class="sub-h">${esc(r.ru)}</h3><div class="cgrid">${list.map(([c])=>`<div class="country${ok(c)?' on':''}"><b>${esc(A.Geo.name(c))}</b><span>${by[c]?esc(by[c].map(m=>m.name+(m.approved?'':' (ждёт проверки)')).join(', ')):'нет ментора'}</span>${want[c]?`<span class="cwant">Ждут команд: ${want[c]}</span>`:''}</div>`).join('')}</div>`:''}).join('')+
       (by.XX?`<h3 class="sub-h">Другая страна</h3><div class="cgrid"><div class="country"><span>${esc(by.XX.map(m=>m.name).join(', '))}</span></div></div>`:'');
   }else if(view==='messages'){
     const list=data.messages.filter(hit);
@@ -101,7 +102,7 @@ function render(){
 const rst={pending:'ждёт ответа',accepted:'принят',declined:'отказ'};
 function cabView(c,empty){
   const u=c.user,team=u.role==='team';
-  const prof=team?[['Email',u.email],['Программа',u.program],['Номер',u.number],['Школа',u.school],['Город',u.city],['Тренер',u.coach],['Телефон',u.phone],['Telegram',u.telegram?'@'+u.telegram:''],['Участников',u.members],['Опыт',u.exp],['Нужна помощь',u.help],['Комментарий',u.note]]
+  const prof=team?[['Email',u.email],['Программа',u.program],['Номер',u.number],['Школа',u.school],['Город',u.city],['Тренер',u.coach],['Телефон',u.phone],['Telegram',u.telegram?'@'+u.telegram:''],['Участников',u.members],['Опыт',u.exp],['Нужна помощь',u.help],['Хотят ментора из',(u.want||[]).map(c=>A.Geo.name(c))],['Комментарий',u.note]]
     :[['Email',u.email],['Статус',u.approved?'одобрен':'ждёт проверки'],['Менторит',u.mentor_for],['Опыт',u.program],['Страна',A.Geo.name(u.country||'KZ')],['Город',u.city],['Языки',u.langs],['Номер',u.number],['Формат',u.format],['Мест',u.slots],['Направления',u.skills],['Достижения',u.awards],['Телефон',u.phone],['Telegram',u.telegram?'@'+u.telegram:''],['Другие контакты',u.contact]];
   return `<div class="cab-head"><button class="btn ghost sm" data-cabback>← Назад к списку</button><button class="btn ghost sm" data-cab="${esc(u.path)}">Обновить</button></div>
   <article class="app"><h3>${esc(u.name)} <span class="tag">${team?'Команда':'Ментор'}</span> ${A.badges(u)}</h3>
