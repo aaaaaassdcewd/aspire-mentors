@@ -4,7 +4,7 @@ import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-NAV = [('about', '/about', 'Кто мы'), ('how', '/how', 'Как это работает'), ('events', '/events', 'Мероприятия'),
+NAV = [('about', '/about', 'Кто мы'), ('how', '/how', 'Как это работает'), ('countries', '/countries', 'Страны'), ('events', '/events', 'Мероприятия'),
        ('faq', '/faq', 'Вопросы'), ('contacts', '/contacts', 'Контакты')]
 
 
@@ -44,6 +44,7 @@ def page(slug, title, body, desc='Aspire — менторы для команд 
 <div class="flinks">{''.join(f'<a href="{h}">{t}</a>' for s, h, t in NAV)}<a href="/app">Кабинет</a></div>
 <span>Проект для школ «Келешек мектебі» · FIRST LEGO League Challenge и FIRST Tech Challenge</span>
 </div></footer>
+<script src="/countries.js"></script>
 <script src="/fields.js"></script>
 <script src="/app.js" defer></script>
 <script src="/i18n.js" defer></script>
@@ -57,15 +58,15 @@ def head(h1, lead=''):
 
 
 STEPS = '''<div class="steps">
-<div class="step"><div class="n">1</div><h3>Аккаунт</h3><p>Команда или ментор создаёт аккаунт: email, пароль и короткий профиль.</p></div>
+<div class="step"><div class="n">1</div><h3>Аккаунт</h3><p>Выберите, кто вы: команда или ментор, и заполните два коротких шага.</p></div>
 <div class="step"><div class="n">2</div><h3>Кабинет</h3><p>В кабинете видно всех проверенных менторов и другие команды FLL и FTC.</p></div>
 <div class="step"><div class="n">3</div><h3>Запрос</h3><p>Команда выбирает ментора или ментор сам предлагает помощь команде. Вторая сторона подтверждает.</p></div>
 <div class="step"><div class="n">4</div><h3>Работа</h3><p>Переписывайтесь во встроенном чате или в Telegram и договаривайтесь о занятиях.</p></div>
 </div>'''
 
 ROLES = '''<div class="roles">
-<div class="role"><h3>Командам</h3><ul><li>Ментор под вашу программу: FLL Challenge или FTC</li><li>Фильтры по направлению, формату и городу — легко найти подходящего наставника</li><li>Менторы сами могут предложить вам помощь</li><li>Чат с ментором прямо в кабинете</li><li>Запись на мастер-классы в один клик</li></ul><a class="btn sm" href="/register?role=team">Зарегистрировать команду</a></div>
-<div class="role"><h3>Менторам</h3><ul><li>Список команд, которым нужен наставник, с фильтрами</li><li>Предложите менторство команде в один клик</li><li>Вы сами решаете, сколько команд взять</li><li>Значок «Сертифицированный ментор» в профиле — команды сразу видят, что вы проверенный наставник</li></ul><a class="btn ghost sm" href="/register?role=mentor">Стать ментором</a></div>
+<div class="role"><h3>Командам</h3><ul><li>Ментор под вашу программу: FLL Challenge или FTC</li><li>Фильтры по стране, языку и направлению — легко найти подходящего наставника</li><li>Менторы сами могут предложить вам помощь</li><li>Чат с ментором прямо в кабинете</li><li>Запись на мастер-классы в один клик</li></ul><a class="btn sm" href="/register?role=team">Зарегистрировать команду</a></div>
+<div class="role"><h3>Менторам</h3><ul><li>Список команд, которым нужен наставник, с фильтрами</li><li>Предложите менторство команде в один клик</li><li>Вы сами решаете, сколько команд взять</li><li>Можно менторить онлайн из любой страны</li><li>Значок «Сертифицированный ментор» в профиле — команды сразу видят, что вы проверенный наставник</li></ul><a class="btn ghost sm" href="/register?role=mentor">Стать ментором</a></div>
 </div>'''
 
 PAGES = {
@@ -73,15 +74,16 @@ PAGES = {
 <header class="hero band" id="top"><div class="wrap">
 <div>
 <h1>Менторы для команд <span>FLL и&nbsp;FTC</span> школ «Келешек»</h1>
-<p class="lead">Aspire соединяет команды FIRST LEGO League Challenge и FIRST Tech Challenge из школ «Келешек мектебі» с опытными командами-наставниками. Создайте аккаунт, найдите ментора и приходите на наши мастер-классы.</p>
+<p class="lead">Aspire соединяет команды FIRST LEGO League Challenge и FIRST Tech Challenge из школ «Келешек мектебі» с опытными командами-наставниками. Стать ментором можно из любой страны.</p>
 <div class="cta">
-<a class="btn" href="/register?role=team">Зарегистрировать команду</a>
-<a class="btn ghost" href="/register?role=mentor">Стать ментором</a>
+<a class="btn" href="/register?role=team">Мы команда, ищем ментора</a>
+<a class="btn ghost" href="/register?role=mentor">Я ментор, ищу команды</a>
 </div>
 <div class="stats">
 <div><b id="sMentors">—</b>менторов</div>
 <div><b id="sFll">—</b>команд FLL</div>
 <div><b id="sFtc">—</b>команд FTC</div>
+<div><b id="sCountries">—</b><a href="/countries">стран</a></div>
 </div>
 </div>
 <div class="mark"><img src="/logo.webp" alt="Логотип Aspire" width="560" height="384"></div>
@@ -109,7 +111,7 @@ PAGES = {
 
 <section class="band ctaband"><div class="wrap">
 <h2>Готовы начать?</h2>
-<p>Регистрация занимает пару минут. После неё вы сразу попадёте в кабинет.</p>
+<p>Регистрация займёт около минуты. После неё вы сразу попадёте в кабинет.</p>
 <div class="cta"><a class="btn" href="/register">Регистрация</a><a class="btn ghost" href="/login">Войти</a></div>
 </div></section>'''),
 
@@ -188,27 +190,48 @@ PAGES = {
 <p class="authswitch">Нет аккаунта? <a href="/register">Регистрация</a></p>
 </div></section>'''),
 
+    'countries': ('Страны — Aspire', head('Страны', 'Мы ищем менторов из каждой страны, где есть команды FTC. Нет вашей страны? Станьте первыми.') + '''
+<section class="band"><div class="wrap">
+<div class="cbar"><p class="cnum"><span>Страны с менторами</span> <b id="cHave">0 из 70</b></p>
+<input id="cq" type="search" placeholder="Найти страну" aria-label="Найти страну"></div>
+<div id="cList"></div>
+<div class="empty" id="cNone" hidden><b>Такой страны нет в списке</b>Вы всё равно можете стать ментором: при регистрации выберите «Другая страна».<div class="center-cta"><a class="btn sm" href="/register?role=mentor&amp;country=XX">Стать ментором</a></div></div>
+</div></section>'''),
+
+    '404': ('Страница не найдена — Aspire', '''
+<section class="band authband"><div class="authcard panel" style="text-align:center">
+<h1>Страница не найдена</h1>
+<p class="meta">Возможно, ссылка устарела или в адресе опечатка.</p>
+<div class="center-cta" style="margin-top:0"><a class="btn" href="/">На главную</a><a class="btn ghost" href="/app">Мой кабинет</a></div>
+</div></section>'''),
+
     'register': ('Регистрация — Aspire', '''
-<section class="band authband"><div class="authcard wide panel">
-<h1>Регистрация</h1>
-<p class="meta">Один аккаунт на команду или на ментора. Профиль можно изменить в любой момент в кабинете.</p>
-<form id="fReg" novalidate>
-<p hidden><input name="bot-field" tabindex="-1" autocomplete="off"></p>
-<div class="seg" role="radiogroup" aria-label="Кто вы">
-<label><input type="radio" name="role" value="team" checked><span>Я — команда</span></label>
-<label><input type="radio" name="role" value="mentor"><span>Я — ментор</span></label>
+<section class="band authband"><div class="regbox">
+<div id="regChoice">
+<h1>Кто вы?</h1>
+<p class="meta">Выберите, и мы покажем только нужные поля. Регистрация займёт около минуты.</p>
+<div class="choice">
+<button type="button" class="pick" data-role="team"><span class="pick-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span><b>Мы команда, ищем ментора</b><span class="meta">Для команд FLL Challenge и FTC из школ «Келешек мектебі»</span></button>
+<button type="button" class="pick" data-role="mentor"><span class="pick-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.6 3.5-5.5 6.5-5.5s5.5 1.9 6.5 5.5"/><path d="M18 7v6M15 10h6"/></svg></span><b>Я ментор, ищу команды</b><span class="meta">Для опытных команд и наставников из любой страны</span></button>
 </div>
-<p class="note" id="roleNote">Команды — школы «Келешек мектебі» с командами FLL Challenge или FTC.</p>
+<p class="authswitch">Уже есть аккаунт? <a href="/login">Войти</a></p>
+</div>
+<form id="fReg" class="panel" novalidate hidden>
+<p hidden><input name="bot-field" tabindex="-1" autocomplete="off"></p>
+<div class="reghead"><div><h1 id="regTitle">Регистрация команды</h1><p class="meta" id="regStep" aria-live="polite">Шаг 1 из 2</p></div><button type="button" class="linkbtn" id="regSwitch">Я не команда</button></div>
+<div class="prog" aria-hidden="true"><i></i><i></i></div>
+<div id="step1"></div>
+<div id="step2" hidden>
+<div id="step2f"></div>
 <div class="fgrid">
-<label>Email <span class="req">*</span><input name="email" type="email" required autocomplete="email" maxlength="120" placeholder="coach@mail.kz" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+<label>Email <span class="req">*</span> <small>это ваш логин</small><input name="email" type="email" required autocomplete="email" maxlength="120" placeholder="name@mail.com" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
 <label>Пароль <span class="req">*</span> <small>не короче 8 символов</small><input name="password" type="password" required autocomplete="new-password" minlength="8"></label>
 </div>
-<div id="profileFields"></div>
+</div>
 <div class="msg" id="mReg" role="alert"></div>
-<button class="btn wide" type="submit" id="regBtn">Создать аккаунт команды</button>
-<p class="note">Телефон и Telegram команды видят только организаторы и ментор, которому команда отправила запрос. Список менторов и команд доступен только тем, кто вошёл в аккаунт.</p>
+<div class="regbtns"><button class="btn ghost" type="button" id="regBack">Назад</button><button class="btn" type="submit" id="regBtn">Далее</button></div>
+<p class="note" id="regNote"></p>
 </form>
-<p class="authswitch">Уже есть аккаунт? <a href="/login">Войти</a></p>
 </div></section>'''),
 }
 

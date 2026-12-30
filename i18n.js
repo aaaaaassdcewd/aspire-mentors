@@ -271,7 +271,7 @@ const T=[
 ['Кто может зарегистрироваться?','Кім тіркеле алады?','Who can sign up?'],
 ['Команды FLL Challenge и FTC из школ «Келешек мектебі», а также опытные команды и наставники, которые хотят стать менторами.','«Келешек мектебі» мектептерінің FLL Challenge және FTC командалары, сондай-ақ ментор болғысы келетін тәжірибелі командалар мен тәлімгерлер.','FLL Challenge and FTC teams from «Keleshek mektebi» schools, as well as experienced teams and coaches who want to become mentors.'],
 ['Как выбрать ментора?','Менторды қалай таңдаймын?','How do I choose a mentor?'],
-['Войдите в кабинет, откройте вкладку «Менторы» и нажмите «Выбрать ментором». Ментор увидит запрос и подтвердит его, после этого вы увидите его контакты.','Кабинетке кіріп, «Менторлар» қойындысын ашып, «Ментор етіп таңдау» батырмасын басыңыз. Ментор сұранысты көріп, растайды, содан кейін сіз оның байланыстарын көресіз.','Log in, open the «Mentors» tab and click «Choose as mentor». The mentor will see and confirm the request, then you’ll see their contacts.'],
+['Войдите в кабинет, откройте вкладку «Менторы» и нажмите «Выбрать ментором». Ментор увидит запрос и подтвердит его.','Кабинетке кіріп, «Менторлар» қойындысын ашып, «Ментор етіп таңдау» батырмасын басыңыз. Ментор сұранысты көріп, растайды, содан кейін сіз оның байланыстарын көресіз.','Log in, open the «Mentors» tab and click «Choose as mentor». The mentor will see and confirm the request, then you’ll see their contacts.'],
 ['Я зарегистрировался ментором, но меня нет в списке','Мен ментор ретінде тіркелдім, бірақ тізімде жоқпын','I signed up as a mentor but I’m not on the list'],
 ['Профиль ментора сначала проверяют организаторы. После одобрения команды увидят вас в кабинете.','Ментор профилін алдымен ұйымдастырушылар тексереді. Мақұлданғаннан кейін командалар сізді кабинетте көреді.','Mentor profiles are reviewed by the organizers first. Once approved, teams will see you in their dashboard.'],
 ['Кто видит телефон команды?','Команданың телефонын кім көреді?','Who can see a team’s phone?'],
@@ -309,7 +309,8 @@ const T=[
 ['Ищет ментора','Ментор іздеуде','Looking for a mentor'],
 ['Фильтры','Сүзгілер','Filters'],
 ['Сбросить','Тазарту','Reset'],
-['Показать','Көрсету','Show results'],
+['Показать результаты','Көрсету','Show results'],
+['Показать','Көрсету','Show'],
 ['Сбросить фильтры','Сүзгілерді тазарту','Reset filters'],
 ['Команд пока нет','Әзірге командалар жоқ','No teams yet'],
 ['Выберите ментора во вкладке «Найти ментора» или дождитесь предложения от ментора.','«Ментор табу» қойындысынан ментор таңдаңыз немесе ментордың ұсынысын күтіңіз.','Choose a mentor in the «Find a mentor» tab or wait for an offer from a mentor.'],
@@ -436,6 +437,59 @@ const T=[
 ['Перейти в админ-панель','Әкімші панеліне өту','Go to admin panel'],
 ['Это служебный аккаунт администратора. Управляйте сайтом в разделе «Админ-панель».','Бұл әкімшінің қызметтік аккаунты. Сайтты «Әкімші панелі» бөлімінде басқарыңыз.','This is the admin service account. Manage the site in the Admin panel.'],
 ['Неверный логин или пароль.','Логин немесе құпиясөз қате.','Wrong login or password.'],
+// v5: countries and the short sign-up
+['Страны','Елдер','Countries'],
+['Страна','Ел','Country'],
+['стран','ел','countries'],
+['Страны с менторами','Менторлары бар елдер','Countries with mentors'],
+['Мы ищем менторов из каждой страны, где есть команды FTC. Нет вашей страны? Станьте первыми.','FTC командалары бар әр елден ментор іздейміз. Еліңізде әлі ментор жоқ па? Бірінші болыңыз.','We are looking for mentors from every country that has FTC teams. No mentor from yours yet? Be the first.'],
+['Найти страну','Елді іздеу','Find a country'],
+['Ищем ментора','Ментор іздейміз','Looking for a mentor'],
+['Менторов','Менторлар','Mentors'],
+['Такой страны нет в списке','Тізімде мұндай ел жоқ','This country is not on the list'],
+['Вы всё равно можете стать ментором: при регистрации выберите «Другая страна».','Сонда да ментор бола аласыз: тіркелгенде «Басқа ел» дегенді таңдаңыз.','You can still become a mentor: choose “Other country” when you sign up.'],
+['Aspire соединяет команды FIRST LEGO League Challenge и FIRST Tech Challenge из школ «Келешек мектебі» с опытными командами-наставниками. Стать ментором можно из любой страны.','Aspire «Келешек мектебі» мектептерінің FIRST LEGO League Challenge және FIRST Tech Challenge командаларын тәжірибелі тәлімгер-командалармен байланыстырады. Кез келген елден ментор болуға болады.','Aspire connects FIRST LEGO League Challenge and FIRST Tech Challenge teams from «Keleshek mektebi» schools with experienced mentor teams. You can become a mentor from any country.'],
+['Мы команда, ищем ментора','Біз командамыз, ментор іздейміз','We are a team looking for a mentor'],
+['Я ментор, ищу команды','Мен ментормын, команда іздеймін','I am a mentor looking for teams'],
+['Для команд FLL Challenge и FTC из школ «Келешек мектебі»','«Келешек мектебі» мектептерінің FLL Challenge және FTC командаларына','For FLL Challenge and FTC teams from «Keleshek mektebi» schools'],
+['Для опытных команд и наставников из любой страны','Кез келген елдегі тәжірибелі командалар мен тәлімгерлерге','For experienced teams and coaches from any country'],
+['Кто вы?','Сіз кімсіз?','Who are you?'],
+['Выберите, и мы покажем только нужные поля. Регистрация займёт около минуты.','Таңдаңыз, біз тек қажетті өрістерді көрсетеміз. Тіркелу шамамен бір минут алады.','Choose one and we will show only the fields you need. It takes about a minute.'],
+['Регистрация займёт около минуты. После неё вы сразу попадёте в кабинет.','Тіркелу шамамен бір минут алады. Содан кейін бірден кабинетке кіресіз.','Signing up takes about a minute. You will go straight to your dashboard.'],
+['Выберите, кто вы: команда или ментор, и заполните два коротких шага.','Кім екеніңізді таңдаңыз: команда немесе ментор, содан кейін екі қысқа қадамды толтырыңыз.','Choose who you are, a team or a mentor, and fill in two short steps.'],
+['Регистрация команды','Команданы тіркеу','Team sign-up'],
+['Регистрация ментора','Менторды тіркеу','Mentor sign-up'],
+['Я не команда','Мен команда емеспін','I’m not a team'],
+['Я не ментор','Мен ментор емеспін','I’m not a mentor'],
+['Шаг 1 из 2','1-қадам, барлығы 2','Step 1 of 2'],
+['Шаг 2 из 2','2-қадам, барлығы 2','Step 2 of 2'],
+['Далее','Келесі','Next'],
+['Создать аккаунт','Аккаунт ашу','Create account'],
+['Телефон команды видят только организаторы и ментор, которому вы отправите запрос.','Команда телефонын тек ұйымдастырушылар мен сіз сұраныс жіберген ментор көреді.','Only the organizers and the mentor you send a request to can see the team’s phone.'],
+['После регистрации организаторы проверят профиль, и команды увидят вас в списке.','Тіркелгеннен кейін ұйымдастырушылар профильді тексереді, содан соң командалар сізді тізімнен көреді.','After you sign up, the organizers will check your profile and teams will see you in the list.'],
+['это ваш логин','бұл сіздің логиніңіз','this is your login'],
+['увидят команды в кабинете','командалар кабинетте көреді','teams will see it in their dashboard'],
+['можно обе','екеуін де таңдауға болады','you can choose both'],
+['На каких языках удобно общаться','Қай тілде сөйлескен ыңғайлы','Languages you are comfortable with'],
+['На каких языках можете менторить','Қай тілде менторлық ете аласыз','Languages you can mentor in'],
+['С чем можете помочь','Немен көмектесе аласыз','What you can help with'],
+['Как с вами связаться','Сізбен қалай байланысуға болады','How to contact you'],
+['Телефон, Telegram или другой контакт','Телефон, Telegram немесе басқа байланыс','Phone, Telegram or another contact'],
+['Укажите телефон, Telegram или другой контакт.','Телефон, Telegram немесе басқа байланысты көрсетіңіз.','Add a phone, Telegram or another contact.'],
+['Инженерное портфолио','Инженерлік портфолио','Engineering portfolio'],
+['Проверьте email: он должен быть вида name@mail.com.','Email-ді тексеріңіз: ол name@mail.com түрінде болуы керек.','Check your email: it should look like name@mail.com.'],
+['Можно менторить онлайн из любой страны','Кез келген елден онлайн менторлық етуге болады','You can mentor online from any country'],
+['Фильтры по стране, языку и направлению — легко найти подходящего наставника','Ел, тіл және бағыт бойынша сүзгілер — лайықты тәлімгерді табу оңай','Filters by country, language and focus make it easy to find the right mentor'],
+['Фильтруйте по стране, языку и направлению и отправьте запрос подходящему ментору.','Ел, тіл және бағыт бойынша сүзіп, лайықты менторға сұраныс жіберіңіз.','Filter by country, language and focus, then send a request to the right mentor.'],
+['Используйте фильтры по стране, языку и направлению.','Ел, тіл және бағыт сүзгілерін пайдаланыңыз.','Use the filters by country, language and focus.'],
+['Поиск по имени, стране или навыку','Аты, елі немесе дағдысы бойынша іздеу','Search by name, country or skill'],
+['Языки','Тілдер','Languages'],
+['Можно стать ментором из другой страны?','Басқа елден ментор болуға бола ма?','Can I be a mentor from another country?'],
+['Да. Выберите свою страну при регистрации. С командами можно заниматься онлайн, а в кабинете есть чат.','Иә. Тіркелгенде өз еліңізді таңдаңыз. Командалармен онлайн жұмыс істеуге болады, кабинетте чат бар.','Yes. Choose your country when you sign up. You can work with teams online, and there is a chat in the dashboard.'],
+['Войдите в кабинет, откройте вкладку «Найти ментора» и нажмите «Выбрать ментором». Ментор увидит запрос и подтвердит его.','Кабинетке кіріп, «Ментор табу» бөлімін ашып, «Ментор етіп таңдау» түймесін басыңыз. Ментор сұранысты көріп, растайды.','Log in, open “Find a mentor” and press “Choose as mentor”. The mentor will see your request and confirm it.'],
+['Страница не найдена','Бет табылмады','Page not found'],
+['Возможно, ссылка устарела или в адресе опечатка.','Сілтеме ескірген немесе мекенжайда қате болуы мүмкін.','The link may be out of date, or there may be a typo in the address.'],
+['На главную','Басты бетке','Home page'],
 ];
 const LANGS=['ru','kk','en'],LBL={ru:'РУС',kk:'ҚАЗ',en:'ENG'};
 const D={kk:new Map(),en:new Map()};for(const [r,k,e] of T){D.kk.set(r,k);D.en.set(r,e)}
@@ -443,9 +497,7 @@ const MON_G=['января','февраля','марта','апреля','мая
 const MON_KK=['қаңтар','ақпан','наурыз','сәуір','мамыр','маусым','шілде','тамыз','қыркүйек','қазан','қараша','желтоқсан'];
 const MON_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const PROG=s=>/^(FLL Challenge|FTC)$/.test(s);
-let L='ru';
-try{const q=new URLSearchParams(location.search).get('lang');L=LANGS.includes(q)?q:(localStorage.getItem('aspire-lang')||'');}catch(_){}
-if(!LANGS.includes(L)){const n=(navigator.language||'').toLowerCase();L=n.startsWith('kk')?'kk':n.startsWith('en')?'en':'ru'}
+let L=document.documentElement.lang;if(!LANGS.includes(L))L='ru'; // detected in countries.js
 
 const w=(s)=>{if(L==='ru')return null;return D[L].get(s)??null};
 const and=L=>L==='kk'?' және ':' and ';
@@ -506,7 +558,7 @@ function walk(root){
 let titleSrc=null;
 function doTitle(){const cur=document.title;if(titleSrc==null||cur!==doTitle.out)titleSrc=cur;const parts=titleSrc.split(' — ');
   const out=L==='ru'?titleSrc:(tr(titleSrc)??parts.map(p=>tr(p)??p).join(' — '));doTitle.out=out;if(cur!==out)document.title=out}
-function apply(){document.documentElement.lang=L;walk(document.body);doTitle();
+function apply(){document.documentElement.lang=L;window.AspireGeo?.refresh();walk(document.body);doTitle();
   for(const b of document.querySelectorAll('.lsw button'))b.setAttribute('aria-pressed',b.dataset.l===L)}
 function setLang(l){L=l;try{localStorage.setItem('aspire-lang',l)}catch(_){}apply()}
 

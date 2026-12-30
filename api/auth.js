@@ -4,7 +4,7 @@ import {
   checkPassword, ADMIN_LOGIN, sessionInfo, isAdmin,
 } from './_store.js';
 
-const LABELS = { name: 'Название', program: 'Программа', school: 'Школа', city: 'Город', coach: 'Тренер', phone: 'Телефон', mentor_for: 'Каких команд готовы менторить', contact: 'Как связаться', phone_or_telegram: 'Телефон или Telegram' };
+const LABELS = { name: 'Название', program: 'Программа', school: 'Школа', city: 'Город', coach: 'Тренер', phone: 'Телефон', mentor_for: 'Каких команд готовы менторить', contact: 'Как связаться', country: 'Страна', any_contact: 'Как с вами связаться' };
 const slow = () => new Promise(r => setTimeout(r, 500 + Math.random() * 300));
 
 export default async function handler(req, res) {

@@ -1,10 +1,10 @@
-import { allUsers, bdg, getContent, allEvents, publicEvent, isUpcoming, parseBody, writeJSON, str, randomId } from './_store.js';
+import { allUsers, bdg, getContent, allEvents, publicEvent, isUpcoming, parseBody, writeJSON, str, randomId, countryOf } from './_store.js';
 
 export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       const [content, events, users] = await Promise.all([getContent(), allEvents(), allUsers().catch(() => [])]);
-      const ambassadors = users.filter(u => u.badges?.ambassador).map(u => ({ name: u.name, role: u.role, program: u.program, city: u.city, badges: bdg(u) }));
+      const ambassadors = users.filter(u => u.badges?.ambassador).map(u => ({ name: u.name, role: u.role, program: u.program, city: u.city, country: u.role === 'mentor' ? countryOf(u) : 'KZ', badges: bdg(u) }));
       res.setHeader('Cache-Control', 's-maxage=30, stale-while-revalidate=120');
       return res.status(200).json({ content, events: events.filter(isUpcoming).map(e => publicEvent(e)), ambassadors });
     }

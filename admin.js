@@ -23,7 +23,7 @@ function logout(){if(EMBED){location.href='/login?next=/app%23admin';return}pw='
 
 const dl=pairs=>'<dl>'+pairs.filter(p=>p[1]!=null&&String(p[1]).length).map(([k,val])=>`<dt>${k}</dt><dd>${esc(Array.isArray(val)?val.join(', '):val)}</dd>`).join('')+'</dl>';
 const search=()=>`<div class="filters"><input id="aq" type="search" placeholder="Поиск" aria-label="Поиск" value="${esc(q)}"></div>`;
-const hit=o=>!q||JSON.stringify(o).toLowerCase().includes(q.toLowerCase());
+const hit=o=>!q||(JSON.stringify(o)+(o.role==='mentor'?A.Geo.words(o.country||'KZ'):'')).toLowerCase().includes(q.toLowerCase());
 const uidOf=p=>String(p||'').slice(6,30);
 const badgeBtns=a=>a.account?(a.role==='mentor'?['certified','ambassador','star']:['ambassador','star']).map(k=>{const on=!!a.badges?.[k];return `<button class="btn ghost sm${on?' on':''}" data-badge="${k}" data-bpath="${esc(a.path)}" data-on="${on?'0':'1'}">${on?'✓ ':'+ '}${esc(A.BADGES[k][0])}</button>`}).join(''):'';
 const roleBtn=a=>`<button class="btn ghost sm" data-role="${a.role==='mentor'?'team':'mentor'}" data-rpath="${esc(a.path)}" data-name="${esc(a.name)}">${a.role==='mentor'?'Перевести в команды':'Перевести в менторы'}</button>`;
@@ -52,8 +52,15 @@ function render(){
   }else if(view==='mentors'){
     const list=data.mentors.filter(hit).sort((a,b)=>(a.approved?1:0)-(b.approved?1:0));
     el.innerHTML=search()+(list.length?`<div class="apps">${list.map(a=>`<article class="app"><h3>${esc(a.name)} <span class="badge ${a.approved?'on':''}">${a.approved?'Одобрен':'Ждёт проверки'}</span> ${A.badges(a)}</h3><div class="meta">${esc(when(a.createdAt))}</div>
-      ${dl([['Аккаунт',a.account?a.email:'старая заявка без аккаунта'],['Менторит',a.mentor_for],['Опыт',a.program],['Номер',a.number],['Город',a.city],['Формат',a.format],['Мест',a.slots],['Команды',a.taken?.length?a.taken:null],['Направления',a.skills],['Достижения',a.awards],['Телефон',a.phone],['Telegram',a.telegram?'@'+a.telegram:''],['Другие контакты',a.contact],['Последний вход',when(a.lastSeen)]])}
+      ${dl([['Аккаунт',a.account?a.email:'старая заявка без аккаунта'],['Менторит',a.mentor_for],['Опыт',a.program],['Страна',A.Geo.name(a.country||'KZ')],['Город',a.city],['Языки',a.langs],['Номер',a.number],['Формат',a.format],['Мест',a.slots],['Команды',a.taken?.length?a.taken:null],['Направления',a.skills],['Достижения',a.awards],['Телефон',a.phone],['Telegram',a.telegram?'@'+a.telegram:''],['Другие контакты',a.contact],['Последний вход',when(a.lastSeen)]])}
       <div class="acts"><button class="btn sm ${a.approved?'ghost':''}" data-path="${esc(a.path)}" data-approve="${a.approved?'0':'1'}">${a.approved?'Снять одобрение':'Одобрить — команды увидят ментора'}</button></div>${userActs(a)}</article>`).join('')}</div>`:empty('Зарегистрированные менторы появятся здесь.'));
+  }else if(view==='countries'){
+    const by={};for(const m of data.mentors)(by[m.country||'KZ']??=[]).push(m);
+    const ok=c=>(by[c]||[]).some(m=>m.approved),have=A.Geo.ALL.filter(c=>ok(c[0])).length;
+    el.innerHTML=search()+`<p class="meta">Одобренные менторы есть в ${have} из ${A.Geo.ALL.length} стран. Эти страны видны на странице <a href="/countries">«Страны»</a>.</p>`+
+      A.Geo.REGIONS.map(r=>{const list=r.list.filter(c=>!q||A.Geo.words(c[0]).toLowerCase().includes(q.toLowerCase()));
+        return list.length?`<h3 class="sub-h">${esc(r.ru)}</h3><div class="cgrid">${list.map(([c])=>`<div class="country${ok(c)?' on':''}"><b>${esc(A.Geo.name(c))}</b><span>${by[c]?esc(by[c].map(m=>m.name+(m.approved?'':' (ждёт проверки)')).join(', ')):'нет ментора'}</span></div>`).join('')}</div>`:''}).join('')+
+      (by.XX?`<h3 class="sub-h">Другая страна</h3><div class="cgrid"><div class="country"><span>${esc(by.XX.map(m=>m.name).join(', '))}</span></div></div>`:'');
   }else if(view==='messages'){
     const list=data.messages.filter(hit);
     el.innerHTML=search()+(list.length?`<div class="apps">${list.map(m=>`<article class="app${m.read?' read':''}"><h3>${esc(m.name)} <span class="badge ${m.read?'on':''}">${m.read?'Прочитано':'Новое'}</span></h3><div class="meta">${esc(when(m.createdAt))} · ${esc(m.topic)}</div>
@@ -95,7 +102,7 @@ const rst={pending:'ждёт ответа',accepted:'принят',declined:'о�
 function cabView(c,empty){
   const u=c.user,team=u.role==='team';
   const prof=team?[['Email',u.email],['Программа',u.program],['Номер',u.number],['Школа',u.school],['Город',u.city],['Тренер',u.coach],['Телефон',u.phone],['Telegram',u.telegram?'@'+u.telegram:''],['Участников',u.members],['Опыт',u.exp],['Нужна помощь',u.help],['Комментарий',u.note]]
-    :[['Email',u.email],['Статус',u.approved?'одобрен':'ждёт проверки'],['Менторит',u.mentor_for],['Опыт',u.program],['Номер',u.number],['Город',u.city],['Формат',u.format],['Мест',u.slots],['Направления',u.skills],['Достижения',u.awards],['Телефон',u.phone],['Telegram',u.telegram?'@'+u.telegram:''],['Другие контакты',u.contact]];
+    :[['Email',u.email],['Статус',u.approved?'одобрен':'ждёт проверки'],['Менторит',u.mentor_for],['Опыт',u.program],['Страна',A.Geo.name(u.country||'KZ')],['Город',u.city],['Языки',u.langs],['Номер',u.number],['Формат',u.format],['Мест',u.slots],['Направления',u.skills],['Достижения',u.awards],['Телефон',u.phone],['Telegram',u.telegram?'@'+u.telegram:''],['Другие контакты',u.contact]];
   return `<div class="cab-head"><button class="btn ghost sm" data-cabback>← Назад к списку</button><button class="btn ghost sm" data-cab="${esc(u.path)}">Обновить</button></div>
   <article class="app"><h3>${esc(u.name)} <span class="tag">${team?'Команда':'Ментор'}</span> ${A.badges(u)}</h3>
   <div class="meta">Аккаунт создан ${esc(when(u.createdAt))} · последний вход: ${esc(u.lastSeen?when(u.lastSeen):'нет данных')}</div>

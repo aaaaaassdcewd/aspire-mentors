@@ -115,7 +115,7 @@ export default async function handler(req, res) {
           // was a team: drop its own mentor request and offers it received
           delete cur.request; cur.offers = [];
           cur.mentor_for = prog === 'FTC' ? ['FTC'] : ['FLL Challenge'];
-          cur.slots = cur.slots || '2';
+          cur.slots = cur.slots || '2'; cur.country = cur.country || 'KZ';
           cur.approved = true; cur.reviewedAt = at;
         }
         cur.role = role; cur.roleChangedAt = at; cur.updatedAt = at;

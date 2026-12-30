@@ -1,4 +1,5 @@
 import { put, get, list, del as blobDel } from './_blob.js';
+import { COUNTRIES } from './_countries.js';
 import { timingSafeEqual, createHash, createHmac, scryptSync, randomBytes } from 'node:crypto';
 
 export async function readJSON(pathname) {
@@ -181,12 +182,12 @@ export async function adminFromSession(req) {
 
 /* ---------- profile fields ---------- */
 export const FIELDS = {
-  team: ['name', 'program', 'number', 'school', 'city', 'coach', 'phone', 'telegram', 'members', 'exp', 'help', 'note'],
-  mentor: ['name', 'program', 'mentor_for', 'number', 'city', 'format', 'slots', 'skills', 'awards', 'phone', 'telegram', 'contact'],
+  team: ['name', 'program', 'number', 'school', 'city', 'coach', 'phone', 'telegram', 'members', 'exp', 'help', 'langs', 'note'],
+  mentor: ['name', 'country', 'program', 'mentor_for', 'number', 'city', 'langs', 'format', 'slots', 'skills', 'awards', 'phone', 'telegram', 'contact'],
 };
 export const REQUIRED = {
   team: ['name', 'program', 'school', 'city', 'coach', 'phone'],
-  mentor: ['name', 'program', 'mentor_for', 'city'],
+  mentor: ['name', 'country', 'mentor_for'],
 };
 const clean = v => Array.isArray(v) ? v.slice(0, 10).map(x => String(x).trim().slice(0, 60)).filter(Boolean) : String(v ?? '').trim().slice(0, 600);
 export function pickProfile(role, body) {
@@ -195,10 +196,20 @@ export function pickProfile(role, body) {
   if (o.slots) o.slots = String(Math.min(10, Math.max(1, parseInt(o.slots, 10) || 1)));
   if (o.telegram) o.telegram = o.telegram.replace(/^https?:\/\/(www\.)?t(elegram)?\.me\//i, '').replace(/^@/, '').replace(/[^\w]/g, '').slice(0, 32);
   if (!o.telegram) delete o.telegram;
+  if (o.country && !COUNTRIES.has(o.country)) delete o.country;
+  if (role === 'mentor') {
+    // the short sign-up form does not ask for these: fill in sensible values, editable in the profile
+    if (!o.program && o.mentor_for) o.program = o.mentor_for.length > 1 ? 'FLL + FTC' : o.mentor_for[0];
+    if (!o.format && o.country) o.format = o.country === 'KZ' ? 'Офлайн и онлайн' : 'Только онлайн';
+    if (!o.slots) o.slots = '2';
+  }
   return o;
 }
 export const missingField = (role, o) => REQUIRED[role].find(f => !o[f] || (Array.isArray(o[f]) && !o[f].length))
-  || (role === 'mentor' && !o.phone && !o.telegram ? 'phone_or_telegram' : undefined);
+  || (role === 'mentor' && !o.phone && !o.telegram && !o.contact ? 'any_contact' : undefined);
+
+/* accounts created before countries were added are all from Kazakhstan */
+export const countryOf = u => u?.country || 'KZ';
 
 export function forOf(m) {
   if (Array.isArray(m.mentor_for) && m.mentor_for.length) return m.mentor_for;
@@ -210,15 +221,15 @@ export function forOf(m) {
 export const bdg = u => ({ certified: !!u?.badges?.certified, ambassador: !!u?.badges?.ambassador, star: !!u?.badges?.star });
 
 export const publicMentor = (m, taken) => ({
-  id: m.id, name: m.name, program: m.program, mentor_for: forOf(m), number: m.number, city: m.city,
+  id: m.id, name: m.name, program: m.program, mentor_for: forOf(m), number: m.number, city: m.city, country: countryOf(m), langs: m.langs || [],
   format: m.format, slots: m.slots || '2', taken, skills: m.skills || [], awards: m.awards, contact: m.contact,
   phone: m.phone, telegram: m.telegram, badges: bdg(m), createdAt: m.createdAt,
 });
 export const publicTeam = t => ({
   id: t.id, name: t.name, program: t.program || 'FLL Challenge', number: t.number, school: t.school,
-  city: t.city, members: t.members, exp: t.exp, help: t.help || [], hasMentor: t.request?.status === 'accepted', badges: bdg(t), createdAt: t.createdAt,
+  city: t.city, members: t.members, exp: t.exp, help: t.help || [], langs: t.langs || [], hasMentor: t.request?.status === 'accepted', badges: bdg(t), createdAt: t.createdAt,
 });
-export const ownView = u => { const { passHash, path, by, ...rest } = u; return rest; };
+export const ownView = u => { const { passHash, path, by, ...rest } = u; return u.role === 'mentor' ? { ...rest, country: countryOf(u) } : rest; };
 
 export async function allUsers() {
   const list = await listJSON('users/');
@@ -246,7 +257,8 @@ export const DEFAULT_CONTENT = {
   team: [],
   faq: [
     { q: 'Кто может зарегистрироваться?', a: 'Команды FLL Challenge и FTC из школ «Келешек мектебі», а также опытные команды и наставники, которые хотят стать менторами.' },
-    { q: 'Как выбрать ментора?', a: 'Войдите в кабинет, откройте вкладку «Менторы» и нажмите «Выбрать ментором». Ментор увидит запрос и подтвердит его, после этого вы увидите его контакты.' },
+    { q: 'Можно стать ментором из другой страны?', a: 'Да. Выберите свою страну при регистрации. С командами можно заниматься онлайн, а в кабинете есть чат.' },
+    { q: 'Как выбрать ментора?', a: 'Войдите в кабинет, откройте вкладку «Найти ментора» и нажмите «Выбрать ментором». Ментор увидит запрос и подтвердит его.' },
     { q: 'Я зарегистрировался ментором, но меня нет в списке', a: 'Профиль ментора сначала проверяют организаторы. После одобрения команды увидят вас в кабинете.' },
     { q: 'Кто видит телефон команды?', a: 'Только организаторы и тот ментор, которому команда отправила запрос.' },
     { q: 'Забыл пароль. Что делать?', a: 'Напишите нам через форму в разделе «Контакты» с email, на который зарегистрирован аккаунт. Организаторы выдадут временный пароль.' },

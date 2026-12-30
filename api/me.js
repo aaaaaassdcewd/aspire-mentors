@@ -22,8 +22,9 @@ export default async function handler(req, res) {
 
     if (req.method === 'GET') {
       if (!me.imp && (!me.lastSeen || Date.now() - Date.parse(me.lastSeen) > 15 * 60e3)) {
-        const f = await readData(userPath(me.id));
-        if (f) { f.lastSeen = new Date().toISOString(); await writeJSON(userPath(me.id), f, { allowOverwrite: true }).catch(() => {}); }
+        // only if nobody changed the account in between: this write must never undo a mentor's answer
+        const cur = await readJSON(userPath(me.id)).catch(() => null);
+        if (cur?.data && cur.etag) { cur.data.lastSeen = new Date().toISOString(); await writeJSON(userPath(me.id), cur.data, { ifMatch: cur.etag }).catch(() => {}); }
       }
       const [users, events] = await Promise.all([allUsers(), allEvents()]);
       const byId = Object.fromEntries(users.map(u => [u.id, u]));
@@ -62,16 +63,17 @@ export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
     const body = parseBody(req);
     const path = userPath(me.id);
-    const fresh = await readData(path);
+    const own = await readJSON(path).catch(() => null);
+    const fresh = own?.data;
     if (!fresh) return res.status(401).json({ error: 'auth' });
     if (fresh.role === 'admin') return res.status(400).json({ error: 'Это служебный аккаунт администратора. Управляйте сайтом в разделе «Админ-панель».' });
     const now = () => new Date().toISOString();
-    const save = async data => { data.updatedAt = now(); await writeJSON(path, data, { allowOverwrite: true }); };
+    const save = async data => { data.updatedAt = now(); await writeJSON(path, data, own.etag ? { ifMatch: own.etag } : { allowOverwrite: true }); };
 
     if (body.action === 'update') {
       const profile = pickProfile(fresh.role, body);
       const miss = missingField(fresh.role, profile);
-      if (miss) return res.status(400).json({ error: miss === 'phone_or_telegram' ? 'Укажите телефон или Telegram.' : 'Заполните обязательные поля.' });
+      if (miss) return res.status(400).json({ error: miss === 'any_contact' ? 'Укажите телефон, Telegram или другой контакт.' : 'Заполните обязательные поля.' });
       for (const k of Object.keys(profile)) fresh[k] = profile[k];
       for (const k of FIELDS[fresh.role]) if (!(k in profile)) delete fresh[k];
       if (body.newPassword && me.imp) return res.status(403).json({ error: 'В режиме администратора пароль менять нельзя.' });

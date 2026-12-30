@@ -454,3 +454,68 @@ label.invalid{color:#ffb3bd}
   .adminroot .acts{flex-wrap:wrap}
   .adminroot .acts .btn{flex:1 1 auto}
 }
+
+/* ---------- v5: short sign-up, countries ---------- */
+.regbox{width:min(720px,100%)}
+#regChoice{display:grid;gap:14px;text-align:center}
+#regChoice h1{font-size:clamp(32px,5vw,48px)}
+#regChoice>.meta{margin:0 0 10px;font-size:16px}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pick{display:grid;gap:10px;justify-items:start;align-content:start;text-align:left;padding:24px;min-height:210px;border:1px solid #2a3a63;border-radius:20px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.pick:hover,.pick:focus-visible{border-color:var(--blue);background:#0d1730}
+.pick:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
+.pick b{font:400 23px/1.15 "Russo One",Manrope,sans-serif}
+.pick-ic{width:52px;height:52px;display:grid;place-items:center;border-radius:14px;background:var(--blue);margin-bottom:6px}
+.pick-ic svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.reghead{display:flex;justify-content:space-between;align-items:start;gap:14px}
+.reghead h1{font-size:clamp(24px,3.4vw,32px)}
+.reghead .meta{margin:6px 0 0}
+.reghead .linkbtn{white-space:nowrap;flex:none}
+.prog{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.prog i{height:4px;border-radius:4px;background:#22304f}
+.prog i.on{background:var(--blue)}
+#step2{display:grid;gap:16px}
+.regbtns{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}
+.lbl small{font-weight:500;color:var(--mute)}
+.seg.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.reach{display:grid;gap:8px}
+.reach .lbl{margin-bottom:0}
+.fbox.invalid .lbl{color:#ffb3bd}
+.fbox.invalid .chips label,.fbox.invalid .seg span,.fbox.invalid>input{border-color:var(--bad)}
+.stats a{color:inherit;text-underline-offset:3px}
+.cbar{display:grid;grid-template-columns:auto minmax(0,360px);gap:12px 36px;align-items:center;justify-content:start;margin-bottom:28px}
+.cnum{margin:0;color:var(--mute)}
+.cnum b{font:400 34px/1 "Russo One",sans-serif;color:var(--ink);margin-left:8px}
+.cregion{margin-bottom:34px}
+.cregion h2{font-size:22px;margin-bottom:14px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.country{display:grid;gap:2px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none}
+.country span{font-size:14px;color:var(--mute)}
+.country b span{font-size:16px;color:inherit}
+a.country:hover{border-color:var(--blue)}
+.country.on{background:rgba(31,107,255,.2);border-color:var(--blue)}
+.country.on>span{color:#b9d2ff}
+@media(max-width:600px){
+.choice{grid-template-columns:1fr}
+.pick{min-height:0;grid-template-columns:52px minmax(0,1fr);column-gap:14px;padding:18px}
+.pick .pick-ic{grid-row:span 2;margin:0}
+.pick b{font-size:20px}
+.reghead .linkbtn{padding-top:2px}.reghead h1{font-size:22px}
+.regbox .panel{padding:20px 16px}
+.cbar{grid-template-columns:minmax(0,1fr);gap:12px}
+.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* the site menu has one more item: use the burger up to 1180px (the dashboard keeps its own bar) */
+@media(min-width:901px) and (max-width:1180px){
+body:not(.appbody) .burger{display:flex}
+body:not(.appbody) .topnav .links{display:none;width:100%;flex-direction:column;align-items:stretch;gap:4px;margin:0;padding:8px 0 4px}
+body:not(.appbody) .topnav .links.open{display:flex}
+body:not(.appbody) .topnav .links>a{padding:12px 4px;border-bottom:1px solid var(--line);font-size:16px}
+body:not(.appbody) .topnav .links .navcta{padding-top:10px}
+body:not(.appbody) .topnav .links .navcta .btn{flex:1}
+}
+/* chips: the box stays on the same line as its text */
+.chips label{flex-wrap:nowrap}
+.chips label>input{flex:none;width:18px;height:18px;padding:0;margin:0}
+/* fields in one row line up even when one label takes two lines */
+.fgrid{align-items:end}
